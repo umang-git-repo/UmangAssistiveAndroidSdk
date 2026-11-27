@@ -23,13 +23,13 @@
 
 ## 📋 System Requirements
 
-| Parameter | Minimum Requirement |
-|---|---|
-| **Minimum SDK Version** | API 29 (Android 10) |
-| **Target SDK Version** | API 36 |
-| **Java Compatibility** | Java 17 |
+| Parameter | Minimum Requirement  |
+|---|----------------------|
+| **Minimum SDK Version** | API 24 (Android 10)  |
+| **Target SDK Version** | API 36               |
+| **Java Compatibility** | Java 17              |
 | **Build System** | Gradle 8.x or higher |
-| **AndroidX** | Required |
+| **AndroidX** | Required             |
 
 ---
 
@@ -65,7 +65,7 @@ Add the SDK dependency to your module's `build.gradle` file:
 ```groovy
 dependencies {
     // UMANG Assistive Android SDK
-    implementation 'com.github.umang-git-repo:UmangAssistiveAndroidSdk:1.0.0'
+    implementation 'com.github.umang-git-repo:UmangAssistiveAndroidSdk:1.3.4'
 }
 ```
 
@@ -88,13 +88,12 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
-    buildFeatures {
-        dataBinding true
-        viewBinding true
-    }
 }
 ```
+
+From 1.3.3 the SDK uses plain View Binding internally, so the host app no longer needs `dataBinding true`. On 1.3.2 and older, enable `dataBinding true` in the app or the SDK crashes with `NoClassDefFoundError: androidx.databinding.DataBinderMapperImpl`.
+
+From 1.3.4 the SDK activities ship their own AppCompat theme (`UmangSdk.Theme`), so the host app can use any theme (Material3, Compose, etc.).
 
 ---
 
