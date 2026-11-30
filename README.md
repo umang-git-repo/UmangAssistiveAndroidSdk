@@ -65,7 +65,7 @@ Add the SDK dependency to your module's `build.gradle` file:
 ```groovy
 dependencies {
     // UMANG Assistive Android SDK
-    implementation 'com.github.umang-git-repo:UmangAssistiveAndroidSdk:1.3.4'
+    implementation 'com.github.umang-git-repo:UmangAssistiveAndroidSdk:1.3.6'
 }
 ```
 
@@ -250,6 +250,16 @@ The SDK automatically includes required permissions and package queries for biom
 <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
 ```
+
+---
+
+## 🛡️ Security Notes (1.3.6)
+
+- **JavaScript bridge is origin-checked.** Every bridge method is callable only from an allowed `https` page. Session and identity methods (tokens, profile, mobile number, NSSO payload, stored key-values) answer only to UMANG's own hosts: `umang.gov.in` and its sub-domains, `umangapp.in` and `web.umangapp.in`. Device-capability methods (camera, files, RD scanner, location, downloads) also answer to the named sites in `BridgeOriginGuard.PARTNER_HOSTS`. The list controls who may call the bridge, not which sites may open in the WebView. A blocked call returns nothing and is reported in logcat in debug builds only.
+- **Callback names from sites outside UMANG must be plain function references** such as `onDone` or `app.handlers.onDone`. Pages on UMANG's own hosts may pass callbacks as before.
+- **No logging in release builds.** The HTTP logging interceptor is removed and all SDK logging goes through `LogUtil`, which is silent unless the library is a debug build.
+- **TLS certificate errors always cancel the page load.** There is no "continue anyway" option.
+- **Sample app:** partner launch URLs are read from the untracked `demo-urls.properties` file. Copy `demo-urls.properties.example` to that name and fill it in; never commit tenant tokens.
 
 ---
 

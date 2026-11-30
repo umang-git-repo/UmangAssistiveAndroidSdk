@@ -1,5 +1,9 @@
 package com.negd.umangwebview.callbacks;
 
+import com.negd.umangwebview.utils.BridgeOriginGuard;
+
+import com.negd.umangwebview.utils.LogUtil;
+
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.DownloadManager;
@@ -63,6 +67,7 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void showToast(String toast) {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         Toast.makeText(mAct, toast, Toast.LENGTH_SHORT).show();
     }
 
@@ -71,7 +76,8 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void downloadFile(String url, String jsonString) {
-        Log.d(TAG, "downloadFile ====>>" + url + "====" + jsonString);
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        LogUtil.d(TAG, "downloadFile ====>>" + url + "====" + jsonString);
         digiUrl = url;
         digiJson = jsonString;
 
@@ -96,7 +102,8 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void downloadFileDept(String url, String jsonString) {
-        Log.d(TAG, "downloadFileDept ====>>" + url + "====" + jsonString);
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        LogUtil.d(TAG, "downloadFileDept ====>>" + url + "====" + jsonString);
         digiUrl = url;
         digiJson = jsonString;
 
@@ -124,11 +131,13 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void shareFile(String email) {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         mAct.openEmailShareWithAttachment(email);
     }
 
     @JavascriptInterface
     public void startChapterDownLoad(String json, String response) {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
     }
 
@@ -136,10 +145,11 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void openChapter(String chapterId) {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
 //        this.app = (FBReaderApplication) mAct.getApplication();
 
-        Log.d(TAG, "openChapter......................." + chapterId);
+        LogUtil.d(TAG, "openChapter......................." + chapterId);
         this.chapterId = chapterId;
 
 
@@ -147,16 +157,16 @@ public class DownloadInterface {
                 Manifest.permission.READ_EXTERNAL_STORAGE)
                 != PackageManager.PERMISSION_GRANTED) {
 
-            Log.d(TAG, "read permission not granted...........................");
+            LogUtil.d(TAG, "read permission not granted...........................");
 
             if (ActivityCompat.shouldShowRequestPermissionRationale(mAct,
                     Manifest.permission.READ_EXTERNAL_STORAGE)) {
-                Log.d(TAG, "show permission dialog...........................");
+                LogUtil.d(TAG, "show permission dialog...........................");
 //                    Toast.makeText(this, "Please allow the permission so that app can work properly", Toast.LENGTH_LONG).show();
                 Utils.openPermissionSettingsDialog(mAct, mAct.getResources().getString(R.string.allow_read_storage_permission_help_text));
 
             } else {
-                Log.d(TAG, "ask read permission...........................");
+                LogUtil.d(TAG, "ask read permission...........................");
                 ActivityCompat.requestPermissions(mAct,
                         new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},
                         Constants.MY_PERMISSIONS_READ_EXTERNAL_STORATE);
@@ -170,6 +180,7 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public String getChaptersFromBookId(String bookId) throws InterruptedException {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return "";
         JSONArray jarr = new JSONArray();
 //        String userId = mAct.getViewModel().getDataManager().getStringPreference(AppPreferencesHelper.PREF_USER_ID, "");
 //        DataManager dataManager = mAct.getViewModel().getDataManager();
@@ -189,11 +200,11 @@ public class DownloadInterface {
 //                            jarr.put(job);
 //                        }
 //                    } catch (Exception e) {
-//                        Log.e(e.toString());
+//                        LogUtil.e(e.toString());
 //                    }
 //                    latch.countDown();
 //                }, throwable -> {
-//                    Log.e(throwable.getMessage(), throwable);
+//                    LogUtil.e(throwable.getMessage(), throwable);
 //                }));
 //        latch.await();
         return jarr.toString();
@@ -201,6 +212,7 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public String getAllBooksData() throws InterruptedException {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return "";
 
         JSONArray jarr = new JSONArray();
 //        String userId = mAct.getViewModel().getDataManager().getStringPreference(AppPreferencesHelper.PREF_USER_ID, "");
@@ -227,12 +239,12 @@ public class DownloadInterface {
 //                            jarr.put(job);
 //                        }
 //                    } catch (Exception e) {
-//                        Log.e(e.toString());
+//                        LogUtil.e(e.toString());
 //                    }
 //                    latch.countDown();
-//                    Log.d(TAG, "getAllBooksData......................" + jarr.toString());
+//                    LogUtil.d(TAG, "getAllBooksData......................" + jarr.toString());
 //                }, throwable -> {
-//                    Log.e(throwable.getMessage(), throwable);
+//                    LogUtil.e(throwable.getMessage(), throwable);
 //                }));
 //        latch.await();
         return jarr.toString();
@@ -240,7 +252,8 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public String getChapterDataFromBookId(String bookId) throws InterruptedException {
-        Log.d(TAG, "bookId........................" + bookId);
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return "";
+        LogUtil.d(TAG, "bookId........................" + bookId);
 
         JSONArray jarr = new JSONArray();
 //        String userId = mAct.getViewModel().getDataManager().getStringPreference(AppPreferencesHelper.PREF_USER_ID, "");
@@ -273,11 +286,11 @@ public class DownloadInterface {
 //                            jarr.put(job);
 //                        }
 //                    } catch (Exception e) {
-//                        Log.e(e.toString());
+//                        LogUtil.e(e.toString());
 //                    }
 //                    latch.countDown();
 //                }, throwable -> {
-//                    Log.e(throwable.getMessage(), throwable);
+//                    LogUtil.e(throwable.getMessage(), throwable);
 //                }));
 //        latch.await();
         return jarr.toString();
@@ -288,7 +301,9 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void deleteChapter(String chapterId, String responseCallback) {
-        Log.d(TAG, "chapterId............................" + chapterId);
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!mAct.areBridgeCallbacksAllowed(responseCallback)) return;
+        LogUtil.d(TAG, "chapterId............................" + chapterId);
 
 //        deleteChapterId = chapterId;
 //        chapterDeleteCallback = responseCallback;
@@ -320,6 +335,7 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void openPDF(String pdfPath) {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         //File file = new File(Environment.getExternalStorageDirectory().getAbsolutePath()+"/example.pdf");
         File file = new File(pdfPath);
         Intent intent = new Intent(Intent.ACTION_VIEW);
@@ -340,6 +356,7 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public String getUserProfileEmail() {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return "";
         //String emailId = mAct.getViewModel().getDataManager().getStringPreference(AppPreferencesHelper.PREF_USER_EMAIL,"");
         return "emailId";
     }
@@ -350,9 +367,11 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void downloadFilePAN(String json, String callbackMethod) {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!mAct.areBridgeCallbacksAllowed(callbackMethod)) return;
 
-        Log.d(TAG, "downloadFilePAN json.........." + json);
-        Log.d(TAG, "downloadFilePAN callbackMethod.........." + callbackMethod);
+        LogUtil.d(TAG, "downloadFilePAN json.........." + json);
+        LogUtil.d(TAG, "downloadFilePAN callbackMethod.........." + callbackMethod);
 
         panJson = json;
         this.json=json;
@@ -403,9 +422,11 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void downloadPDF(String json, String foldername, String callbackMethod) {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!mAct.areBridgeCallbacksAllowed(callbackMethod)) return;
 
-        Log.d(TAG, "downloadFilePAN json.........." + json);
-        Log.d(TAG, "downloadFilePAN callbackMethod.........." + callbackMethod);
+        LogUtil.d(TAG, "downloadFilePAN json.........." + json);
+        LogUtil.d(TAG, "downloadFilePAN callbackMethod.........." + callbackMethod);
 
         panJson = json;
         panCallbackMethod = callbackMethod;
@@ -464,6 +485,7 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void shareEbookWithChapterId(String chapter_id) {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
 //        String userId = mAct.getViewModel().getDataManager().getStringPreference(AppPreferencesHelper.PREF_USER_ID, "");
 //        DataManager dataManager = mAct.getViewModel().getDataManager();
@@ -478,7 +500,7 @@ public class DownloadInterface {
 //                    if (bookBean != null) {
 //
 //                        if (checkIfBookExistInStorage(mAct, chapter_id)) {
-//                            Log.d(TAG, "book exist in storage.............................");
+//                            LogUtil.d(TAG, "book exist in storage.............................");
 //                            try {
 //
 //                                File f = new File(bookBean.getcPath());
@@ -497,10 +519,10 @@ public class DownloadInterface {
 //                                shareIntent.setType("*/*");
 //                                mAct.startActivity(Intent.createChooser(shareIntent, mAct.getResources().getText(R.string.share_txt)));
 //                            } catch (Exception e) {
-//                                Log.e(e.toString());
+//                                LogUtil.e(e.toString());
 //                            }
 //                        } else {
-//                            Log.d(TAG, "book is not in storage.............................");
+//                            LogUtil.d(TAG, "book is not in storage.............................");
 //                            deleteChapterFromDB(userId, chapter_id);
 //                        }
 //
@@ -509,7 +531,7 @@ public class DownloadInterface {
 //                        Toast.makeText(mAct, mAct.getResources().getString(R.string.book_not_found), Toast.LENGTH_SHORT).show();
 //                    }
 //                }, throwable -> {
-//                    Log.e(throwable.getMessage(), throwable);
+//                    LogUtil.e(throwable.getMessage(), throwable);
 //                }));
 
 
@@ -521,6 +543,7 @@ public class DownloadInterface {
 
     @JavascriptInterface
     public void downloadPDF(String name, String url) {
+        if (!mAct.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         mFileName = name;
         mFileURL = url;
 
@@ -560,7 +583,7 @@ public class DownloadInterface {
             }
 
         } catch (JSONException e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
             Toast.makeText(mAct, mAct.getString(R.string.please_try_again), Toast.LENGTH_LONG).show();
         }
 
@@ -650,7 +673,7 @@ public class DownloadInterface {
 
                     long contentLength = rbody.contentLength();
 
-                    Log.d(TAG, "contentLength: " + contentLength);
+                    LogUtil.d(TAG, "contentLength: " + contentLength);
 
                     BufferedSource source = rbody.source();
 

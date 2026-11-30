@@ -1,5 +1,9 @@
 package com.negd.umangwebview.callbacks;
 
+import com.negd.umangwebview.utils.BridgeOriginGuard;
+
+import com.negd.umangwebview.utils.LogUtil;
+
 import static com.negd.umangwebview.utils.Constants.DEVICE_CALLBACK_PDL_RESPONSE;
 import static com.negd.umangwebview.utils.Constants.DEVICE_CALLBACK_RESPONSE;
 import static com.negd.umangwebview.utils.Constants.DEVICE_TKN_RESPONSE;
@@ -80,6 +84,7 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void finishActivity() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         act.finish();
     }
 
@@ -91,6 +96,8 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void openBrowser(String url) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!BridgeOriginGuard.isLinkAllowed(url)) return;
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         act.startActivity(i);
     }
@@ -103,6 +110,8 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void openWebView(String url, String title) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!BridgeOriginGuard.isLinkAllowed(url)) return;
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         act.startActivity(i);
 
@@ -117,6 +126,8 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void openWebViewFeedback(String url, String title) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!BridgeOriginGuard.isLinkAllowed(url)) return;
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         act.startActivity(i);
     }
@@ -130,6 +141,7 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public String checkDeviceConnected() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return "";
         UsbManager manager = (UsbManager) act.getSystemService(Context.USB_SERVICE);
         HashMap<String, UsbDevice> deviceList = manager.getDeviceList();
         Iterator<UsbDevice> deviceIterator = deviceList.values().iterator();
@@ -152,6 +164,8 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void showDeviceChooserRD(boolean startScanning, String successCallback, String failureCallback) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(successCallback, failureCallback)) return;
 
         jp_startScanning = startScanning;
         jp_successCallback = successCallback;
@@ -183,6 +197,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void startScannerRD(String deviceType) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
         //TODO need to implement nativescreen
         ((UmangWebActivity) act).showScannerPopupRD(deviceType);
@@ -203,6 +218,7 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void downloadBase64File(String fileData, String fileName) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
         nps_fileData = fileData;
         nps_fileName = fileName;
@@ -239,6 +255,7 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void downloadBase64FileForPDF(String fileData, String fileName) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
         nps_fileData = fileData;
         nps_fileName = fileName;
@@ -278,6 +295,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void downloadBase64FileForExcel(String fileData, String fileName) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
         nps_fileData = fileData;
         nps_fileName = fileName;
@@ -311,6 +329,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void downloadFileBytesForPDF(String filename, byte[] fileBytes) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
         nps_fileData_bytes = fileBytes;
         nps_fileName = filename;
@@ -338,12 +357,14 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void forceLogoutUser() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         Toast.makeText(act.getApplicationContext(), "You are logged out", Toast.LENGTH_LONG).show();
         act.finish();
     }
 
     @JavascriptInterface
     public void saveWebKeyValue(String jsonStr) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return;
         callbackListener.setSharedPreferencesValue(Constants.PREF_WEB_KEY_VALUE, jsonStr);
 //        SharedPreferences pref = act.getApplicationContext().getSharedPreferences("UmangSdkPref", 0); // 0 - for private mode
 //        SharedPreferences.Editor editor = pref.edit();
@@ -353,6 +374,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public String getWebKeyValue() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return "";
         return callbackListener.getSharedPreferencesValue(Constants.PREF_WEB_KEY_VALUE, "");
 //        SharedPreferences pref = act.getApplicationContext().getSharedPreferences("UmangSdkPref", 0); // 0 - for private mode
 //        return pref.getString(Constants.PREF_WEB_KEY_VALUE, "");
@@ -364,6 +386,8 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void startRecordAudio(String m4agriSuccessCall, String m4agriFailCall) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(m4agriSuccessCall, m4agriFailCall)) return;
 
         this.m4agriAudioSuccessCallback = m4agriSuccessCall;
         this.m4agriAudioFailCallback = m4agriFailCall;
@@ -397,6 +421,8 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void startRecordVideo(String videoSuccessCallBack, String videoFailCallBack) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(videoSuccessCallBack, videoFailCallBack)) return;
         this.m4agriVideoSuccessCallback = videoSuccessCallBack;
         this.m4agriVideoFailureCallback = videoFailCallBack;
         if(checkCameraPermissionCameraStorage(act, false)) {
@@ -453,6 +479,8 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void selectImage(String imageSuccessCallBack, String imageFailCallBack) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(imageSuccessCallBack, imageFailCallBack)) return;
         this.m4agriImageSuccessCallback = imageSuccessCallBack;
         this.m4agriImageFailureCallback = imageFailCallBack;
         if(checkCameraPermissionCameraStorage(act, true)) {
@@ -510,6 +538,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void downloadBase64FileForShare(String fileData, String fileName) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
         share_fileData = fileData;
         share_fileName = fileName;
@@ -544,6 +573,8 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void proofImage(String imageSuccessCallBack, String imageFailCallBack) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(imageSuccessCallBack, imageFailCallBack)) return;
         act.callBackSuccessFunction = imageSuccessCallBack;
         act.callBackFailureFunction = imageFailCallBack;
 
@@ -587,6 +618,8 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void getPhotoFile(String imageSuccessCallBack, String imageFailCallBack) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(imageSuccessCallBack, imageFailCallBack)) return;
         act.callBackSuccessFunction = imageSuccessCallBack;
         act.callBackFailureFunction = imageFailCallBack;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(act,
@@ -624,6 +657,8 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void getPDFFile(String successCallBack, String failCallBack, String fileSizeStr) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(successCallBack, failCallBack)) return;
         act.callBackSuccessFunction = successCallBack;
         act.callBackFailureFunction = failCallBack;
         act.fileSizeStr = fileSizeStr;
@@ -655,6 +690,8 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void getSignatureFile(String imageSuccessCallBack, String imageFailCallBack) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(imageSuccessCallBack, imageFailCallBack)) return;
         act.callBackSuccessFunction = imageSuccessCallBack;
         act.callBackFailureFunction = imageFailCallBack;
 
@@ -686,6 +723,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void installMantraPackageRD() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         try {
             act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + "com.mantra.rdservice")));
         } catch (android.content.ActivityNotFoundException anfe) {
@@ -695,6 +733,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void installMorphoPackageRD() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         try {
             act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + "com.scl.rdservice")));
         } catch (android.content.ActivityNotFoundException anfe) {
@@ -710,6 +749,8 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void getPassportPhoto(String imageSuccessCallBack, String imageFailCallBack) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(imageSuccessCallBack, imageFailCallBack)) return;
         act.callBackSuccessFunction = imageSuccessCallBack;
         act.callBackFailureFunction = imageFailCallBack;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(act,
@@ -754,6 +795,8 @@ public class CommonInterface implements OnDatePicker {
      */
     @JavascriptInterface
     public void getDocument(String imageSuccessCallBack, String imageFailCallBack, String size, String types, boolean crop, int cropheight, int cropwidth, String cropType) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(imageSuccessCallBack, imageFailCallBack)) return;
         act.callBackSuccessFunction = imageSuccessCallBack;
         act.callBackFailureFunction = imageFailCallBack;
         act.MaxSize = size;
@@ -1034,6 +1077,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void shareText(String text) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         Intent i = new Intent();
         i.setAction(Intent.ACTION_SEND);
         i.setType("text/plain");
@@ -1043,6 +1087,8 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void openDatePicker(String json, String callback) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(callback)) return;
         act.callBackSuccessFunction = callback;
         try {
             JSONObject job = new JSONObject(json);
@@ -1076,13 +1122,15 @@ public class CommonInterface implements OnDatePicker {
             object.put("status", "s");
             object.put("date", date);
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
         act.sendLogs(object.toString());
     }
 
     @JavascriptInterface
     public void scanBarcode(String callback) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!act.areBridgeCallbacksAllowed(callback)) return;
         act.callBackSuccessFunction = callback;
         Intent i = new Intent(act, BarCodeScannerActivity.class);
         act.startActivityForResult(i, Constants.BARCODE_SCAN_REQUEST_CODE);
@@ -1091,6 +1139,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public boolean isNetworkConnected() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return false;
 
         try {
             ConnectivityManager connectivityManager = (ConnectivityManager) act.getSystemService(act.CONNECTIVITY_SERVICE);
@@ -1103,6 +1152,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void openDialog(String msg) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         //show dialog
         final String type = "INFO";
         Utils.showInfoDialog(act, msg);
@@ -1111,6 +1161,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void emailIntent(String json) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         try {
             JSONObject job = new JSONObject(json);
             Intent intent = new Intent(Intent.ACTION_SENDTO);
@@ -1126,6 +1177,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void openPlayStoreForUpdate(String link) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         try {
             act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + "in.gov.umang.negd.g2c")));
         } catch (android.content.ActivityNotFoundException anfe) {
@@ -1135,6 +1187,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void printScreen() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
         Context context = act;
 
@@ -1169,12 +1222,14 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void deptLogout(String deptId) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         Toast.makeText(act.getApplicationContext(), "You are logged out", Toast.LENGTH_LONG).show();
         act.finish();
     }
 
     @JavascriptInterface
     public void sendJPStatus(String deptData) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return;
         try {
             JSONObject job = new JSONObject(deptData);
             Intent intent = new Intent(act, UmangWebActivity.class);
@@ -1193,6 +1248,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void assistiveLoginResponse(String loginResponse) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return;
         try {
             JSONObject job = new JSONObject(loginResponse);
             callbackListener.setSharedPreferencesValue(Constants.DEVICE_DATKN, job.getString("datkn"));
@@ -1208,16 +1264,19 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public String getDigilockerToken() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return "";
         return callbackListener.getSharedPreferencesValue(Constants.DEVICE_DATKN, "");
     }
 
     @JavascriptInterface
     public String getUserProfile() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return "";
         return getUserProfileData();
     }
 
     @JavascriptInterface
     public String getNssoPayload() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return "";
         if(callbackListener==null) {
             return "";
         }
@@ -1226,6 +1285,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void addUserConsentPDL(String json) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return;
         try {
             callbackListener.setSharedPreferencesValue(DEVICE_CALLBACK_PDL_RESPONSE, json);
         } catch (Exception e){
@@ -1234,6 +1294,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void downloadBase64ForImageShare(String json) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         try {
             JSONObject jsonObject = new JSONObject(json);
             String shareText = jsonObject.getString("shareText");
@@ -1241,12 +1302,13 @@ public class CommonInterface implements OnDatePicker {
 //            callbackListener.shareBase64(base64.split(",")[1], shareText);
             callbackListener.shareBase64(base64, shareText);
         } catch (Exception e){
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
     }
 
     @JavascriptInterface
     public void copyToClipboard(String data) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         ClipboardManager clipboard = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
         ClipData clip = ClipData.newPlainText("simple text", data);
         clipboard.setPrimaryClip(clip);
@@ -1254,6 +1316,7 @@ public class CommonInterface implements OnDatePicker {
 
     @JavascriptInterface
     public void setDepartmentHeader(String json) {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         try {
             if(json!=null) {
                 JSONObject jsonObject = new JSONObject(json);
@@ -1266,20 +1329,23 @@ public class CommonInterface implements OnDatePicker {
                 callbackListener.showDepartmentHeader("");
             }
         } catch (Exception e){
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
             callbackListener.showDepartmentHeader("");
         }
     }
     @JavascriptInterface
     public String getEncryptedMobileNumber() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return "";
         return callbackListener.getAesEncryptedMobileNumber();
     }
     @JavascriptInterface
     public String getMobileNumber() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return "";
         return callbackListener.getMobileNumber();
     }
     @JavascriptInterface
     public String getServicesViewType() {
+        if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return "";
         return callbackListener.getServicesViewType();
     }
   /*  private String getSharedPreferences(String key, String defaultValue) {
@@ -1316,7 +1382,7 @@ public class CommonInterface implements OnDatePicker {
             callbackListener.setSharedPreferencesValue(DEVICE_CALLBACK_RESPONSE, jsonObject.toString());
             callbackListener.setSharedPreferencesValue(DEVICE_TKN_RESPONSE, userInfo.getString("tkn"));
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
     }
 
@@ -1332,7 +1398,7 @@ public class CommonInterface implements OnDatePicker {
             jsonObject.put("sdkVersion", BuildConfig.VERSION_CODE);
             return jsonObject.toString();
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
             return jsonObject.toString();
         }
 

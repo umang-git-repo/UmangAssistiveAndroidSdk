@@ -1,5 +1,7 @@
 package com.negd.umangwebview.callbacks;
 
+import com.negd.umangwebview.utils.BridgeOriginGuard;
+
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -23,16 +25,19 @@ public class CameraInterface {
 
     @JavascriptInterface
     public void showToast(String toast) {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         Toast.makeText(activity,toast,Toast.LENGTH_LONG).show();
     }
 
     @JavascriptInterface
     public void openAppHome() {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         activity.finish();
     }
 
     @JavascriptInterface
     public void setPageTitle(final String title) {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 //        activity.runOnUiThread(new Runnable() {
 //            @Override
 //            public void run() {
@@ -45,11 +50,14 @@ public class CameraInterface {
 
     @JavascriptInterface
     public String getString(){
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return "";
         return "How are you?";
     }
 
     @JavascriptInterface
     public void openChooseFrom(String requestFor, String successCallBack,String failureCallback){
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!activity.areBridgeCallbacksAllowed(successCallBack, failureCallback)) return;
         activity.callBackSuccessFunction = successCallBack;
         activity.callBackFailureFunction  = failureCallback;
         activity.requestImageFor = requestFor;
@@ -63,6 +71,8 @@ public class CameraInterface {
 
     @JavascriptInterface
     public void openChooseFrom(String requestFor, String successCallBack,String failureCallback,String size){
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!activity.areBridgeCallbacksAllowed(successCallBack, failureCallback)) return;
         activity.callBackSuccessFunction = successCallBack;
         activity.callBackFailureFunction  = failureCallback;
         activity.requestImageFor = requestFor;

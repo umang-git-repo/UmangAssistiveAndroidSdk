@@ -52,9 +52,9 @@ public final class DeviceUtils {
             temp = tManager.getDeviceId();
         } catch (Exception e) {
             temp = "";
-            Log.e(TAG, "IMEI ERROR : " + e.getMessage());
+            LogUtil.e(TAG, "IMEI ERROR : " + e.getMessage());
         }
-        Log.i(TAG, "IMEI : " + temp);
+        LogUtil.i(TAG, "IMEI : " + temp);
         return temp;
     }
 
@@ -72,7 +72,7 @@ public final class DeviceUtils {
         try {
             imsi = manager.getSubscriberId().toString();
         } catch (Exception e) {
-            Log.i(TAG, "Ex in getImsiNumber...: " + e.getMessage());
+            LogUtil.i(TAG, "Ex in getImsiNumber...: " + e.getMessage());
             imsi = "";
         }
         if (imsi == null)
@@ -89,7 +89,7 @@ public final class DeviceUtils {
         try {
             return "" + android.os.Build.MANUFACTURER;
         } catch (Exception e) {
-            Log.e(TAG, "Error device maker :"+ e.getMessage() );
+            LogUtil.e(TAG, "Error device maker :"+ e.getMessage() );
             return "";
         }
     }
@@ -101,7 +101,7 @@ public final class DeviceUtils {
         try {
             return "" + android.os.Build.MODEL;
         } catch (Exception e) {
-            Log.e(TAG, "Error device model :"+ e.getMessage() );
+            LogUtil.e(TAG, "Error device model :"+ e.getMessage() );
             return "";
         }
     }
@@ -114,7 +114,7 @@ public final class DeviceUtils {
         try {
             return "Android " + android.os.Build.VERSION.RELEASE;
         } catch (Exception e) {
-            Log.e(TAG, "Error device OS Name :"+ e.getMessage() );
+            LogUtil.e(TAG, "Error device OS Name :"+ e.getMessage() );
             return "";
         }
     }
@@ -127,7 +127,7 @@ public final class DeviceUtils {
         try {
             return android.os.Build.VERSION.RELEASE;
         } catch (Exception e) {
-            Log.e(TAG, "Error device OS Version :"+ e.getMessage() );
+            LogUtil.e(TAG, "Error device OS Version :"+ e.getMessage() );
             return "";
         }
     }
@@ -152,7 +152,7 @@ public final class DeviceUtils {
             pInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
             return "" + pInfo.versionCode;
         } catch (Exception e) {
-            Log.e(TAG, "Error getting App Version Code:"+ e.getMessage() );
+            LogUtil.e(TAG, "Error getting App Version Code:"+ e.getMessage() );
         }
         return "";
     }
@@ -183,7 +183,7 @@ public final class DeviceUtils {
                 return "";
 
         } catch (Exception e) {
-            Log.e(TAG, "Error getting MCC:"+ e.getMessage() );
+            LogUtil.e(TAG, "Error getting MCC:"+ e.getMessage() );
             return "";
         }
     }
@@ -208,7 +208,7 @@ public final class DeviceUtils {
 
 
         } catch (Exception e) {
-            Log.e(TAG, "Error getting MNC:"+ e.getMessage() );
+            LogUtil.e(TAG, "Error getting MNC:"+ e.getMessage() );
             return "";
         }
     }
@@ -227,7 +227,7 @@ public final class DeviceUtils {
             GsmCellLocation cellLocation = (GsmCellLocation) telephonyManager.getCellLocation();
             lac = String.valueOf(cellLocation.getLac());
         } catch (Exception e) {
-            Log.e(TAG, "Error getting LAC:"+ e.getMessage() );
+            LogUtil.e(TAG, "Error getting LAC:"+ e.getMessage() );
             lac = "";
         }
         return lac;
@@ -254,7 +254,7 @@ public final class DeviceUtils {
             } else
                 return "";
         } catch (Exception e) {
-            Log.e(TAG, "Error getting CELL Id:"+ e.getMessage());
+            LogUtil.e(TAG, "Error getting CELL Id:"+ e.getMessage());
             return "";
         }
     }
@@ -279,12 +279,12 @@ public final class DeviceUtils {
                 MessageDigest md = MessageDigest.getInstance("SHA");
                 md.update(signature.toByteArray());
                 keyhashStr = Base64.encodeToString(md.digest(), Base64.DEFAULT);
-                Log.d(TAG, "KEY HASH:>>" + keyhashStr );
+                LogUtil.d(TAG, "KEY HASH:>>" + keyhashStr );
                 return keyhashStr.trim();
 
             }
         } catch (Exception e) {
-            Log.e(TAG, "Error getting Key Hash:"+ e.getMessage() );
+            LogUtil.e(TAG, "Error getting Key Hash:"+ e.getMessage() );
         }
         return "";
     }

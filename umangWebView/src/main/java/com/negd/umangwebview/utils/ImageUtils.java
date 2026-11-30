@@ -72,7 +72,7 @@ public final class ImageUtils {
             return newBitmap;
 
         } catch (IOException e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
 
         return newBitmap;

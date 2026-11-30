@@ -1,5 +1,6 @@
 package com.negd.umangwebview.ui.jeevan_pramaan;
 
+import com.negd.umangwebview.utils.LogUtil;
 import android.app.ProgressDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -63,7 +64,7 @@ public class DeviceInfoActivity extends AppCompatActivity {
                 getSupportActionBar().hide();
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
         View view = binding.getRoot();
         setContentView(view);
@@ -239,7 +240,7 @@ public class DeviceInfoActivity extends AppCompatActivity {
             return currentVersion;
         } catch (PackageManager.NameNotFoundException e) {
             hideLoading();
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
             return lastestVersion;
         }
     }

@@ -720,7 +720,7 @@ public final class CommonUtils {
 //                    try {
 //                        t.join();  // wait for thread to
 //                    } catch (InterruptedException e) {
-//                        e.printStackTrace();
+//                        LogUtil.printStackTrace(e);
 //                    }
 //
 //                    if(serviceData ==null){
@@ -942,7 +942,7 @@ public final class CommonUtils {
 //                    try {
 //                        t.join();  // wait for thread to
 //                    } catch (InterruptedException e) {
-//                        e.printStackTrace();
+//                        LogUtil.printStackTrace(e);
 //                    }
 //
 //                    if(serviceData ==null){
@@ -1045,7 +1045,7 @@ public final class CommonUtils {
 //        close_txt.setOnClickListener(new View.OnClickListener() {
 //            @Override
 //            public void onClick(View view) {
-//                Log.d(TAG, "close click recovery dialog...............");
+//                LogUtil.d(TAG, "close click recovery dialog...............");
 //
 //                dialog.dismiss();
 //
@@ -1075,7 +1075,7 @@ public final class CommonUtils {
 //        dialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
 //            @Override
 //            public void onCancel(DialogInterface dialog) {
-//                Log.d(TAG, "onCancel recovery dialog...............");
+//                LogUtil.d(TAG, "onCancel recovery dialog...............");
 //                try {
 //
 //                    if (dialogData != null) {
@@ -1364,7 +1364,7 @@ public final class CommonUtils {
 //            //openScreenshot(context,imageFile);
 //        } catch (Throwable e) {
 //            // Several error may come out with file handling or DOM
-//            e.printStackTrace();
+//            LogUtil.printStackTrace(e);
 //            return null;
 //        }
 //    }
@@ -1476,7 +1476,7 @@ public final class CommonUtils {
                         try (FileOutputStream fos = new FileOutputStream(file)) {
                             fos.write(decodedBytes);
                         } catch (IOException e) {
-                            e.printStackTrace();
+                            LogUtil.printStackTrace(e);
                             return null;
                         }
                         return Uri.fromFile(file);
@@ -1488,7 +1488,7 @@ public final class CommonUtils {
                 return null;
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
             return null;
         }
     }

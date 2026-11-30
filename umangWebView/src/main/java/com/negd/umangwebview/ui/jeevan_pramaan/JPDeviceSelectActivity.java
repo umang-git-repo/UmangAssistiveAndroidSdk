@@ -1,5 +1,7 @@
 package com.negd.umangwebview.ui.jeevan_pramaan;
 
+import com.negd.umangwebview.utils.LogUtil;
+
 import static com.negd.umangwebview.utils.Constants.DEVICE_TKN_RESPONSE;
 
 import android.content.Intent;
@@ -64,14 +66,14 @@ public class JPDeviceSelectActivity extends AppCompatActivity implements Recycle
                 getSupportActionBar().hide();
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
 
         AppSharedPreferences appSharedPreferences = null;
         try {
             appSharedPreferences = AppSharedPreferences.getInstance(this);
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
 
         RdDeviceRequest request = new RdDeviceRequest();
@@ -122,7 +124,7 @@ public class JPDeviceSelectActivity extends AppCompatActivity implements Recycle
                                 }
                             }
                         } catch (Exception e) {
-                            e.printStackTrace();
+                            LogUtil.printStackTrace(e);
                         }
 
 //                    rdResponsesList = response.body().getPd().getDeviceList();
@@ -156,7 +158,7 @@ public class JPDeviceSelectActivity extends AppCompatActivity implements Recycle
                     this.finish();
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                LogUtil.printStackTrace(e);
             }
         }
     }

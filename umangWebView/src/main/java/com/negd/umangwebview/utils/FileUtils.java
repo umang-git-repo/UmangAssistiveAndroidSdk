@@ -150,7 +150,7 @@ public final class FileUtils {
       try {
          out = new FileOutputStream(tempFile);
       } catch (FileNotFoundException e) {
-         e.printStackTrace();
+         LogUtil.printStackTrace(e);
       }
       if (inputStream != null) {
          copy(inputStream, out);
@@ -184,7 +184,7 @@ public final class FileUtils {
                result = cursor.getString(cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME));
             }
          } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
          } finally {
             if (cursor != null) {
                cursor.close();
@@ -368,7 +368,7 @@ public final class FileUtils {
 
       } catch (Exception e) {
 
-         Log.e("Exception", e.getMessage());
+         LogUtil.e("Exception", e.getMessage());
       }
 
       return output.getPath();

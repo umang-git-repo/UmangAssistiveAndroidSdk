@@ -128,7 +128,6 @@ public class CommonParams implements Serializable {
         try{
             SharedPreferences pref = context.getSharedPreferences("UmangSdkPref", 0);
             String pref_token= pref.getString(Constants.DEVICE_TOKEN,"");
-            Log.d("MyValueIs",pref_token);
             deviceId = DeviceUtils.getDeviceId(context);
             deviceImei=DeviceUtils.getDeviceImei(context);
             deviceImsi=DeviceUtils.getImsiNumber(context);

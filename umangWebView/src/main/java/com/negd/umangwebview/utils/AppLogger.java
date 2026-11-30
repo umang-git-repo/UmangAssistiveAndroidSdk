@@ -1,6 +1,6 @@
 package com.negd.umangwebview.utils;
 
-import android.util.Log;
+import com.negd.umangwebview.BuildConfig;
 
 import timber.log.Timber;
 
@@ -23,7 +23,7 @@ public final class AppLogger {
         try{
             Timber.e(s, objects[0].toString());
         }catch (Exception ex){
-            Log.e(s,s);
+            LogUtil.e(s,s);
         }
 
     }
@@ -40,10 +40,14 @@ public final class AppLogger {
         Timber.i(throwable, s, objects[0].toString());
     }
 
-    public static void init() {
+    private static boolean planted;
 
+    public static synchronized void init() {
+        // Debug builds only, and only once: a release build must not write to logcat.
+        if (BuildConfig.DEBUG && !planted) {
             Timber.plant(new Timber.DebugTree());
-
+            planted = true;
+        }
     }
 
     public static void w(String s, Object... objects) {

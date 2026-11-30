@@ -1,5 +1,9 @@
 package com.negd.umangwebview.callbacks;
 
+import com.negd.umangwebview.utils.BridgeOriginGuard;
+
+import com.negd.umangwebview.utils.LogUtil;
+
 import static com.negd.umangwebview.utils.Constants.BIOMETRIC_DEVICE_INFO;
 import static com.negd.umangwebview.utils.Constants.BIO_RD_INFO_REQUEST_CODE;
 import static com.negd.umangwebview.utils.Constants.DEVICE_SCAN_REQUEST_CODE;
@@ -123,6 +127,7 @@ public class JeevanPramaanInterface {
      */
     @JavascriptInterface
     public String checkDeviceConnected() {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return "";
         AppLogger.d(TAG, "checkDeviceConnected");
         if (checkIfBiometricDeviceConnected()) {
             return "{\"is_device_connected\":\"true\"}";
@@ -140,6 +145,8 @@ public class JeevanPramaanInterface {
      */
     @JavascriptInterface
     public void showDeviceChooserRD(boolean startScanning, String successCallback, String failureCallback) {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!activity.areBridgeCallbacksAllowed(successCallback, failureCallback)) return;
         AppLogger.d(TAG, "showDeviceChooserRD " + startScanning + " // " + successCallback + " // " + failureCallback);
         listener.setCallbackFunctions(successCallback, failureCallback);
         showDeviceChooserRD(successCallback, failureCallback);
@@ -150,6 +157,7 @@ public class JeevanPramaanInterface {
      */
     @JavascriptInterface
     public void startScannerRD(String deviceType) {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         AppLogger.d(TAG, "startScannerRD-" + deviceType);
         showBioDeviceConnectionInfo();
     }
@@ -159,6 +167,7 @@ public class JeevanPramaanInterface {
      */
     @JavascriptInterface
     public void installMantraPackageRD() {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         AppLogger.d(TAG, "installMantraPackageRD");
         listener.redirectToPlayStore("com.mantra.rdservice");
     }
@@ -168,6 +177,7 @@ public class JeevanPramaanInterface {
      */
     @JavascriptInterface
     public void installMorphoPackageRD() {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         AppLogger.d(TAG, "installMorphoPackageRD");
         listener.redirectToPlayStore("com.scl.rdservice");
     }
@@ -179,6 +189,7 @@ public class JeevanPramaanInterface {
      */
     @JavascriptInterface
     public String isFaceRdInstalled() {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return "";
         AppLogger.d(TAG, "isFaceRdInstalled");
         if (checkIfFaceRdInstalled()) {
             return "{\"is_device_connected\":\"true\"}";
@@ -192,6 +203,7 @@ public class JeevanPramaanInterface {
      */
     @JavascriptInterface
     public void startFaceScannerRD() {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         AppLogger.d(TAG, "startFaceScannerRD");
         startFaceRdScanIntent(faceScanRequestLauncher);
     }
@@ -201,6 +213,7 @@ public class JeevanPramaanInterface {
      */
     @JavascriptInterface
     public void startFaceScannerRDForXml() {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         AppLogger.d(TAG, "startFaceScannerRDForXml");
         startFaceRdScanIntent(faceScanXMLRequestLauncher);
     }
@@ -210,6 +223,7 @@ public class JeevanPramaanInterface {
      */
     @JavascriptInterface
     public void openFaceRdServicePlayStore() {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
         AppLogger.d(TAG, "openRdServicePlayStore");
         listener.redirectToPlayStore("in.gov.uidai.facerd");
     }
@@ -412,7 +426,7 @@ public class JeevanPramaanInterface {
                     try {
                         listener.loadWebUrl("javascript:showWrongDeviceError()");
                     } catch (Exception e) {
-                        e.printStackTrace();
+                        LogUtil.printStackTrace(e);
                     }
                 }
             });
@@ -429,7 +443,7 @@ public class JeevanPramaanInterface {
             PackageInfo packageInfo = listener.getContext().getPackageManager().getPackageInfo("in.gov.uidai.facerd", 0);
             return packageInfo != null;
         } catch (PackageManager.NameNotFoundException e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
             return false;
         }
     }
@@ -449,7 +463,7 @@ public class JeevanPramaanInterface {
                 listener.startActivityForResultWithLauncher(intent, deviceScanRequestLauncher);
             }
         } catch (Exception e) {
-            e.printStackTrace(); // Replace with appropriate logging
+            LogUtil.printStackTrace(e); // Replace with appropriate logging
         }
     }
 
@@ -497,7 +511,7 @@ public class JeevanPramaanInterface {
             } catch (ActivityNotFoundException e) {
                 listener.showToastMessage(R.string.bio_other_device_txt1);
             } catch (Exception e) {
-                e.printStackTrace();
+                LogUtil.printStackTrace(e);
             }
         } else {
             listener.getContext().runOnUiThread(new Runnable() {
@@ -528,7 +542,7 @@ public class JeevanPramaanInterface {
                 factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
                 factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             } catch (Exception ex) {
-                ex.printStackTrace();
+                LogUtil.printStackTrace(ex);
             }
 
             CommonUtils.showInfoDialogHtml(
@@ -614,7 +628,7 @@ public class JeevanPramaanInterface {
                             String strWithEscape = obj.toString().replace("\"", "\\\\\"");
                             listener.loadWebUrl("javascript:" + listener.getSuccessCallbackFunction() + "(\"" + strWithEscape + "\")");
                         } catch (Exception e) {
-                            e.printStackTrace();
+                            LogUtil.printStackTrace(e);
                         }
                     }
                 });

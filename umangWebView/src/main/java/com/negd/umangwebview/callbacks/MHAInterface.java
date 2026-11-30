@@ -1,5 +1,6 @@
 package com.negd.umangwebview.callbacks;
 
+import com.negd.umangwebview.utils.BridgeOriginGuard;
 import android.content.Intent;
 import android.webkit.JavascriptInterface;
 
@@ -27,6 +28,8 @@ public class MHAInterface {
      */
     @JavascriptInterface
     public void openFileChooser(String successCallback,String failureCallback,String maxSize){
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!activity.areBridgeCallbacksAllowed(successCallback, failureCallback)) return;
         activity.callBackSuccessFunction=successCallback;
         activity.callBackFailureFunction=failureCallback;
         activity.MaxSize=maxSize;
@@ -49,6 +52,8 @@ public class MHAInterface {
      */
     @JavascriptInterface
     public void openFileChooserWihFileName(String successCallback,String failureCallback,String maxSize){
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!activity.areBridgeCallbacksAllowed(successCallback, failureCallback)) return;
         activity.callBackSuccessFunction=successCallback;
         activity.callBackFailureFunction=failureCallback;
         activity.MaxSize=maxSize;

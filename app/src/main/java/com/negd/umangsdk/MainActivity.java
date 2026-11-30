@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -35,8 +36,7 @@ public class MainActivity extends AppCompatActivity implements IUmangAssistiveLi
         binding.btStartSpiceMoney.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-               String PARTNER_URL = "https://web.umang.gov.in/assistive?tenantId=spicemoney.com&domain=spicemoney.com&token=dg96341a3738jjk64y53dbdb8815ty689c271642fde03hdd4sm10f";
-                //String PARTNER_URL = "https://web.umang.gov.in/assistive_stg?tenantId=spicemoney.com&domain=spicemoney.com&token=dg96341a3738jjk64y53dbdb8815ty689c271642fde03hdd4sm10f";
+               String PARTNER_URL = BuildConfig.DEMO_URL_SPICEMONEY;
                 if(binding.etSpiceStagingUrl.getText().toString()!=null && !binding.etBoiStagingUrl.getText().toString().isEmpty()) {
                     PARTNER_URL = binding.etSpiceStagingUrl.getText().toString().trim();
                 }
@@ -56,7 +56,7 @@ public class MainActivity extends AppCompatActivity implements IUmangAssistiveLi
         binding.btStartRnfi.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                String PARTNER_URL= "https://web.umang.gov.in/assistive?tenantId=rnfiservices.com&domain=rnfiservices.com&token=qa96341217382y6aifnrsbyty689c23a5c50cefde03r3n1f9i4";
+                String PARTNER_URL= BuildConfig.DEMO_URL_RNFI;
                 if(binding.etRnfiStagingUrl.getText().toString()!=null && !binding.etBoiStagingUrl.getText().toString().isEmpty()) {
                     PARTNER_URL = binding.etRnfiStagingUrl.getText().toString().trim();
                 }
@@ -73,9 +73,7 @@ public class MainActivity extends AppCompatActivity implements IUmangAssistiveLi
         binding.btStartNsso.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-//                String PARTNER_URL = "https://web.umang.gov.in/assistive_stg?tenantId=digilocker.gov.in&domain=digilocker.gov.in&token=18482b912a60126bb232240a0e47ff6eefaca1c97e6d2e0f29c13128a8dc58f8";
-            String PARTNER_URL= "https://web.umang.gov.in/assistive?tenantId=digilocker.gov.in&domain=digilocker.gov.in&token=18482b912a60126bb232240a0e47ff6eefaca1c97e6d2e0f29c13128a8dc58f8";
-//            String PARTNER_URL= "https://web.umang.gov.in/assistive_stg?tenantId=digilocker.gov.in&domain=digilocker.gov.in&token=18482b912a60126bb232240a0e47ff6eefaca1c97e6d2e0f29c13128a8dc58f8";
+            String PARTNER_URL= BuildConfig.DEMO_URL_DIGILOCKER;
                 if(binding.etNssoStagingUrl.getText().toString()!=null && !binding.etNssoStagingUrl.getText().toString().isEmpty()) {
                     PARTNER_URL = binding.etNssoStagingUrl.getText().toString().trim();
                 }
@@ -97,8 +95,8 @@ public class MainActivity extends AppCompatActivity implements IUmangAssistiveLi
         binding.btStartBoiFull.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                String PARTNER_URL = "https://web.umang.gov.in/assistive?tenantId=bankofindia.co.in&domain=bankofindia.co.in&token=98339e543c8c16a58061d615d26aa46f5c43d1e9c9a8e2db509845de278a6f24";
-                String STAGING_PARTNER_URL = "https://web.umang.gov.in/assistive_stg?tenantId=bankofindia.co.in&domain=bankofindia.co.in&token=98339e543c8c16a58061d615d26aa46f5c43d1e9c9a8e2db509845de278a6f24";
+                String PARTNER_URL = BuildConfig.DEMO_URL_BOI;
+                String STAGING_PARTNER_URL = BuildConfig.DEMO_STG_URL_BOI;
                 if(binding.etBoiStagingUrl.getText().toString()!=null && !binding.etBoiStagingUrl.getText().toString().isEmpty()) {
                     PARTNER_URL = binding.etBoiStagingUrl.getText().toString().trim();
                 }
@@ -120,8 +118,8 @@ public class MainActivity extends AppCompatActivity implements IUmangAssistiveLi
         binding.btStartBoi.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                String PARTNER_URL = "https://web.umang.gov.in/assistive?tenantId=bankofindia.co.in&domain=bankofindia.co.in&token=98339e543c8c16a58061d615d26aa46f5c43d1e9c9a8e2db509845de278a6f24";
-                String STAGING_PARTNER_URL = "https://web.umang.gov.in/assistive_stg?tenantId=bankofindia.co.in&domain=bankofindia.co.in&token=98339e543c8c16a58061d615d26aa46f5c43d1e9c9a8e2db509845de278a6f24";
+                String PARTNER_URL = BuildConfig.DEMO_URL_BOI;
+                String STAGING_PARTNER_URL = BuildConfig.DEMO_STG_URL_BOI;
                 if(binding.etBoiStagingUrl.getText().toString()!=null && !binding.etBoiStagingUrl.getText().toString().isEmpty()) {
                     PARTNER_URL = binding.etBoiStagingUrl.getText().toString().trim();
                 }

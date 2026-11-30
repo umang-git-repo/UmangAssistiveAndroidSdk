@@ -1,5 +1,7 @@
 package com.negd.umangwebview;
 
+import com.negd.umangwebview.utils.LogUtil;
+
 import static com.negd.umangwebview.utils.Constants.DEVICE_TKN_RESPONSE;
 
 import android.content.Context;
@@ -98,7 +100,7 @@ public class UmangAssistiveAndroidSdk {
          if(deptUrl!=null && deptUrl.trim().length()>0){
             intent.putExtra(Constants.DEPT_URL,deptUrl);
          }else{
-//            Log.e("Dept Url Error","Department url not set");
+//            LogUtil.e("Dept Url Error","Department url not set");
             return;
          }
 
@@ -360,11 +362,11 @@ public class UmangAssistiveAndroidSdk {
                   }
                });
             } catch (Exception e) {
-               e.printStackTrace();
+               LogUtil.printStackTrace(e);
             }
          }
       } catch (Exception e) {
-         e.printStackTrace();
+         LogUtil.printStackTrace(e);
       }
 
    }

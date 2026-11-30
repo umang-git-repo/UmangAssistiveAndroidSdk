@@ -1,5 +1,7 @@
 package com.negd.umangwebview.ui;
 
+import com.negd.umangwebview.utils.LogUtil;
+
 import android.os.Build;
 import android.util.Log;
 
@@ -58,16 +60,16 @@ class JwtUtil {
             boolean isSignatureValid = customVerifySignature(publicKey, headerAndPayloadAndSignature.first, headerAndPayloadAndSignature.second);
 
             if (!isSignatureValid) {
-//                Log.i("JWTUtils", "JWT signature is invalid");
+//                LogUtil.i("JWTUtils", "JWT signature is invalid");
                 return false;
             }
 
             // Signature is valid, now check other claims (e.g., expiration time) if necessary
-//            Log.i("JWTUtils", "JWT signature is valid");
+//            LogUtil.i("JWTUtils", "JWT signature is valid");
             return true;
 
         } catch (Exception e) {
-//            Log.i("JWTUtils","JWT verification failed: " + e.getMessage());
+//            LogUtil.i("JWTUtils","JWT verification failed: " + e.getMessage());
             return false;
         }
     }
@@ -183,7 +185,7 @@ class AESUtil {
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
         return "";
     }
@@ -211,7 +213,7 @@ class AESUtil {
             return new String(decryptedBytes, StandardCharsets.UTF_8);
 
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
             return "";
         }
     }

@@ -1,11 +1,11 @@
 package com.negd.umangwebview.ui;
 
+import com.negd.umangwebview.utils.LogUtil;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -127,7 +127,7 @@ public class DatePickerFragmentDepartment extends DialogFragment implements Date
 
       ///Make some changes in logic
 
-      Log.d(TAG, "onDateSet..................................");
+      LogUtil.d(TAG, "onDateSet..................................");
 
       String Day = "";
       String Month = "";

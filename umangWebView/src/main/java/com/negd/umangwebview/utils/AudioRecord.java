@@ -128,7 +128,7 @@ public class AudioRecord {
       no_txt.setOnClickListener(new View.OnClickListener() {
          @Override
          public void onClick(View view) {
-            Log.d(TAG,"ISRECORDONG === "+isRecording);
+            LogUtil.d(TAG,"ISRECORDONG === "+isRecording);
             if (isRecording)
                stopRecording();
 
@@ -230,7 +230,7 @@ public class AudioRecord {
          @Override
          public void onStarted() {
             // started
-            Log.d(TAG,"Recording Started");
+            LogUtil.d(TAG,"Recording Started");
 
 
             //btnStop.setVisibility(View.GONE);
@@ -245,7 +245,7 @@ public class AudioRecord {
       recorder.onComplete(new AudioRecorder.OnCompleteListener(){
          @Override
          public void onComplete(String activeRecordFileName) {
-            Log.d(TAG,"Recording Complete");
+            LogUtil.d(TAG,"Recording Complete");
             onCompleteRecord();
 
          }

@@ -59,7 +59,7 @@ public final class Mp4ParserWrapper {
             return anotherFile.delete();
          }
       } catch (IOException e) {
-         Log.e(TAG, "Appending two mp4 files failed with exception", e);
+         LogUtil.e(TAG, "Appending two mp4 files failed with exception", e);
          return false;
       }
    }

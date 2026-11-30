@@ -4,6 +4,18 @@ plugins {
     id 'maven-publish'
 }
 
+// Partner launch URLs carry a tenant token. They are read from the untracked
+// demo-urls.properties file (see demo-urls.properties.example), or from
+// local.properties, and are never committed.
+def demoProps = new Properties()
+['local.properties', 'demo-urls.properties'].each { String fileName ->
+    def propsFile = rootProject.file(fileName)
+    if (propsFile.exists()) {
+        propsFile.withInputStream { stream -> demoProps.load(stream) }
+    }
+}
+def demoUrl = { String key -> '"' + demoProps.getProperty(key, '') + '"' }
+
 android {
     namespace 'com.negd.umangsdk'
     compileSdk 36
@@ -16,6 +28,12 @@ android {
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField "String", "DEMO_STG_URL_BOI", demoUrl("demo.stg.url.boi")
+        buildConfigField "String", "DEMO_URL_BOI", demoUrl("demo.url.boi")
+        buildConfigField "String", "DEMO_URL_DIGILOCKER", demoUrl("demo.url.digilocker")
+        buildConfigField "String", "DEMO_URL_RNFI", demoUrl("demo.url.rnfi")
+        buildConfigField "String", "DEMO_URL_SPICEMONEY", demoUrl("demo.url.spicemoney")
     }
 
     buildTypes {
@@ -38,6 +56,7 @@ android {
 //        enabled=true
 //    }
     buildFeatures {
+        buildConfig true
         dataBinding true
         viewBinding true
     }

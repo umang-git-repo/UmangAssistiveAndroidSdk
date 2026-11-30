@@ -75,7 +75,7 @@ public class AudioRecorder{
          mAudioSource = audioSource;
          mAudioEncoder = audioEncoder;
          mAudioDuration = audioDuration;
-         Log.d(TAG,"Duration ===="+audioDuration);
+         LogUtil.d(TAG,"Duration ===="+audioDuration);
       }
 
    }
@@ -98,7 +98,7 @@ public class AudioRecorder{
          mMediaRecorder.setOnInfoListener(new MediaRecorder.OnInfoListener() {
             @Override
             public void onInfo(MediaRecorder mr, int what, int extra) {
-               Log.d(TAG,"onInfo Called =====");
+               LogUtil.d(TAG,"onInfo Called =====");
                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
                   new CompleteRecordTask().execute(mOnCompleteListener);
                }
@@ -182,7 +182,7 @@ public class AudioRecorder{
       @Override
       protected void onPostExecute(Exception e) {
          super.onPostExecute(e);
-         Log.d(TAG,"CompleteTask Postexecute called");
+         LogUtil.d(TAG,"CompleteTask Postexecute called");
          if (e == null) {
             setStatus(AudioRecorder.Status.STATUS_UNKNOWN);
             mOnCompleteListener.onComplete(mTargetRecordFileName);
@@ -359,11 +359,11 @@ public class AudioRecorder{
    }
 
    private void debug(@NonNull final String msg, @Nullable final Exception e) {
-      if (mIsLoggable) Log.d(TAG, msg, e);
+      if (mIsLoggable) LogUtil.d(TAG, msg, e);
    }
 
    private void error(@NonNull final String msg, @Nullable final Exception e) {
-      if (mIsLoggable) Log.e(TAG, msg, e);
+      if (mIsLoggable) LogUtil.e(TAG, msg, e);
    }
 
 }

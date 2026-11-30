@@ -155,7 +155,7 @@ public class VideoRecord {
     }
 
     public void onVideoRecordComplete(Uri filePath) {
-        Log.d(TAG, "onVideoRecordComplete called " + filePath + " // ");
+        LogUtil.d(TAG, "onVideoRecordComplete called " + filePath + " // ");
         if(filePath == null){
             filePath = fileUri;
         }
@@ -283,7 +283,7 @@ public class VideoRecord {
                 return sb.toString()+"#"+fSize;
 
             }catch (Exception e){
-                e.printStackTrace();
+                LogUtil.printStackTrace(e);
             }
             return null;
         }

@@ -1,5 +1,9 @@
 package com.negd.umangwebview.ui;
 
+import com.negd.umangwebview.utils.BridgeOriginGuard;
+
+import com.negd.umangwebview.utils.LogUtil;
+
 import static com.negd.umangwebview.utils.Constants.FACE_SCAN_REQUEST_CODE;
 import static com.negd.umangwebview.utils.Constants.FACE_SCAN_XML_REQUEST_CODE;
 import static com.negd.umangwebview.utils.Constants.ENABLE_DEPT_HEADER;
@@ -175,6 +179,17 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
     //custom webview
     public AgentWeb mAgentWeb;
 
+    // Access control for the JavaScript bridge, one guard per WebView (see BridgeOriginGuard).
+    private final BridgeOriginGuard bridgeGuard = new BridgeOriginGuard();
+
+    public boolean isBridgeCallAllowed(BridgeOriginGuard.Level level) {
+        return bridgeGuard.isAllowed(level);
+    }
+
+    public boolean areBridgeCallbacksAllowed(String... names) {
+        return bridgeGuard.areCallbacksAllowed(names);
+    }
+
     //callbacks specific params
     public static String callBackSuccessFunction = "";
     public static String callBackFailureFunction = "";
@@ -277,7 +292,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 //            assert getSupportActionBar() != null;
 //            getSupportActionBar().hide();
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
 
 
@@ -352,7 +367,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
             } else if (lastURL != null) {
                 try {
-                    //Log.d(TAG, webView.getUrl().toString() + "====" + lastURL);
+                    //LogUtil.d(TAG, webView.getUrl().toString() + "====" + lastURL);
                     if (webView.isFocused() && webView.canGoBack()) {
 
                         if (webView.getUrl().toString().equalsIgnoreCase(lastURL) || webView.getUrl().toString().equalsIgnoreCase(lastURL + "/")) {
@@ -539,7 +554,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 //                    assert getSupportActionBar() != null;
 //                    getSupportActionBar().hide();
         } catch (Exception e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
     }
 
@@ -593,7 +608,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     }
                 });
         } catch (Exception ex) {
-            Log.e("Error clear focus", "error in clear focus");
+            LogUtil.e("Error clear focus", "error in clear focus");
         }
     }
 
@@ -629,71 +644,17 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
             @Override
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-                String message = "SSL Certificate error. ";
-
+                // Never proceed past a certificate error. The user cannot judge it, and
+                // continuing would hand the session and the JS bridge to an interceptor.
+                handler.cancel();
+                LogUtil.e(TAG, "TLS certificate error " + error.getPrimaryError() + ", load cancelled");
                 try {
-
-                    SslCertificate serverCertificate = error.getCertificate();
-
-                    if (error.hasError(SslError.SSL_UNTRUSTED)) {
-                        // Check if Cert-Domain equals the Uri-Domain
-                        String certDomain = serverCertificate.getIssuedTo().getCName();
-
-//                        Toast.makeText(UmangWebActivity.this, "URL-> " + error.getUrl(), Toast.LENGTH_LONG).show();
-//                        Toast.makeText(UmangWebActivity.this, "DOMAIN-> " + certDomain, Toast.LENGTH_LONG).show();
-                        switch (error.getPrimaryError()) {
-                            case SslError.SSL_UNTRUSTED:
-                                message = "The certificate authority is not trusted.";
-                                break;
-                            case SslError.SSL_EXPIRED:
-                                message = "The certificate has expired.";
-                                break;
-                            case SslError.SSL_IDMISMATCH:
-                                message = "The certificate hostname mismatch.";
-                                break;
-                            case SslError.SSL_NOTYETVALID:
-                                message = "The certificate is not yet valid.";
-                                break;
-                            case SslError.SSL_DATE_INVALID:
-                                message = "The certificate date is invalid";
-                                break;
-                            case SslError.SSL_INVALID:
-                                message = "A generic SSL error occured";
-                                break;
-                            default:
-                                message = "An unknown SSL error occurred.";
-                        }
-
-
-                        Log.e("URL->", error.getUrl());
-                        Log.e("DOMAIN->", certDomain);
-                    }
-                } catch (Exception ex) {
-                    ex.printStackTrace();
+                    Toast.makeText(UmangWebActivity.this,
+                            "This page could not be opened securely and has been blocked.",
+                            Toast.LENGTH_LONG).show();
+                } catch (Exception ignored) {
+                    // activity is finishing
                 }
-                message += " \nThe department page you are trying to open is not secure. Do you want to continue anyway?";
-
-                try {
-                    final AlertDialog.Builder builder = new AlertDialog.Builder(UmangWebActivity.this);
-                    builder.setMessage(message);
-                    builder.setPositiveButton("continue", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int which) {
-                            handler.proceed();
-                        }
-                    });
-                    builder.setNegativeButton("cancel", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int which) {
-                            handler.cancel();
-                        }
-                    });
-                    final AlertDialog dialog = builder.create();
-                    dialog.show();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-
             }
 
             @Override
@@ -773,7 +734,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                             startActivity(mapIntent);
                         } catch (Exception e) {
                             Toast.makeText(UmangWebActivity.this, "Map app not found", Toast.LENGTH_SHORT).show();
-                            Log.e("Map exception", e.toString());
+                            LogUtil.e("Map exception", e.toString());
                         }
                         return true;
                     }
@@ -782,6 +743,13 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 //                return true;
             }
 
+
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                // Main-frame commit: this is the origin the bridge guard trusts or rejects.
+                bridgeGuard.onMainFrameCommitted(url);
+                super.doUpdateVisitedHistory(view, url, isReload);
+            }
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
@@ -795,7 +763,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                         startActivity(intent);
                     }
                 }
-                Log.i("Info", "BaseWebActivity onPageStarted");
+                LogUtil.i("Info", "BaseWebActivity onPageStarted");
             }
 
             @Override
@@ -806,7 +774,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                         lastURL = url;
                     }
                 } catch (Exception e) {
-                    Log.i("Info", "BaseWebActivity onPageStarted");
+                    LogUtil.i("Info", "BaseWebActivity onPageStarted");
                 }
                 super.onPageFinished(view, url);
             }
@@ -825,7 +793,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
             myObject.put("version", 140);
             myObject.put("Mobile_OS", DeviceUtils.getMobileOS());
         } catch (JSONException e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
 
         header = new HashMap<>();
@@ -868,6 +836,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
         callbackInterfaces.put("MHA", mhaInterface);
         callbackInterfaces.put("JeevanPramaan", jeevanPramaanInterface);
 
+        bridgeGuard.attach(mAgentWeb.getWebCreator().getWebView());
         mAgentWeb.getJsInterfaceHolder().addJavaObjects(callbackInterfaces);
 
         //check for IMD
@@ -1358,7 +1327,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                 if (callback != null && !callback.isEmpty()) {
                     mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callback + "(\'" + json + "\')");
-                    //Log.e("javascript ", "javascript:" + callback + "(\'" + json + "\')");
+                    //LogUtil.e("javascript ", "javascript:" + callback + "(\'" + json + "\')");
                 }
             }
         });
@@ -1399,14 +1368,14 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                 if (grantResults.length > 0
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
 
-                    Log.d(TAG, "Location Permission granted.................................");
+                    LogUtil.d(TAG, "Location Permission granted.................................");
                     getLastLocation();
 
                 } else {
 
                     // permission denied, boo! Disable the
                     // functionality that depends on this permission.
-                    Log.d(TAG, "Location Permission denied........................................");
+                    LogUtil.d(TAG, "Location Permission denied........................................");
                     sendLocationCallBack("F", "", LocationInterface.locationResponse);
 
                     String TYPE = "PERMISSION";
@@ -1449,7 +1418,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     //downloadInterface.startDownloadChapterService();
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     JSONObject responseJson = new JSONObject();
 
@@ -1483,7 +1452,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     //downloadInterface.openChapter();
                 } else {
 
-                    Log.d(TAG, "Read permission Permission denied........................................");
+                    LogUtil.d(TAG, "Read permission Permission denied........................................");
                     // Permission Denied
                     String TYPE = "PERMISSION";
                     openDialog(getResources().getString(R.string.permission_required),
@@ -1503,7 +1472,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     commonInterface.openGalleryIntent();
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1524,7 +1493,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     //downloadInterface.deleteFile();
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     //sendChapterDeleteCallback("FAIL", chapterDeleteCallback);
 
@@ -1548,7 +1517,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1570,7 +1539,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1591,7 +1560,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     downloadBase64File(CommonInterface.nps_fileName, CommonInterface.nps_fileData.split(",")[1]);
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1611,11 +1580,11 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         downloadBase64FileForPDF(CommonInterface.nps_fileName, CommonInterface.nps_fileData.split(",")[1], "pdf");
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1637,11 +1606,11 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         downloadBase64FileForPDF(CommonInterface.nps_fileName, CommonInterface.nps_fileData.split(",")[1], "excel");
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1663,11 +1632,11 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         downloadBase64FileForShare(CommonInterface.share_fileName, CommonInterface.share_fileData.split(",")[1]);
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1689,11 +1658,11 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         downloadFileBytesPDF(CommonInterface.nps_fileName, CommonInterface.nps_fileData_bytes);
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1715,11 +1684,11 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         //downloadInterface.startDownloadFile();
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
                     //sendPANFileDownloadCallback(DownloadInterface.panCallbackMethod, "F");
 
                     // Permission Denied
@@ -1739,10 +1708,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         startRecordAudio();
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1761,10 +1730,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         startRecordVideo();
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1781,10 +1750,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         selectImages();
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1801,10 +1770,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         commonInterface.getPhotoFile(callBackSuccessFunction, callBackFailureFunction);
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1821,10 +1790,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         commonInterface.proofImage(callBackSuccessFunction, callBackFailureFunction);
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1841,10 +1810,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         commonInterface.getSignatureFile(callBackSuccessFunction, callBackFailureFunction);
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1861,10 +1830,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         commonInterface.getDocument(callBackSuccessFunction, callBackFailureFunction, MaxSize, mTypes, mIsCrop, mCropHeight, mCropWidth, mCropType);
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                     }
                 } else {
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1897,7 +1866,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                         object.put("message", "permission_denied");
                         sendLogs(object.toString());
                     } catch (JSONException e) {
-                        e.printStackTrace();
+                        LogUtil.printStackTrace(e);
                     }
                 }
                 return;
@@ -1908,7 +1877,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     //ndliInterface.downloadFile(inputJson, userId, callBackSuccessFunction);
                 } else {
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1924,7 +1893,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                         object.put("message", "permission_denied");
                         sendLogs(object.toString());
                     } catch (JSONException e) {
-                        e.printStackTrace();
+                        LogUtil.printStackTrace(e);
                     }
                 }
                 return;
@@ -1934,7 +1903,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     //ndliInterface.openDocument(inputJson, userId, callBackSuccessFunction);
                 } else {
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1949,7 +1918,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                         object.put("message", "permission_denied");
                         sendLogs(object.toString());
                     } catch (JSONException e) {
-                        e.printStackTrace();
+                        LogUtil.printStackTrace(e);
                     }
                 }
                 return;
@@ -1967,7 +1936,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -1987,7 +1956,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     //commonInterface.getDigilockerDocument(digiLockerResponseType, callBackSuccessFunction);
                 } else {
 
-                    Log.d(TAG, "Permission denied........................................");
+                    LogUtil.d(TAG, "Permission denied........................................");
 
                     // Permission Denied
                     String TYPE = "PERMISSION";
@@ -2111,7 +2080,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                 //TODO need to check
                 //setupHeaderData();
             } catch (Exception e) {
-                e.printStackTrace();
+                LogUtil.printStackTrace(e);
             }
         } else if (requestCode == Constants.DIGI_AUTH_RESULT_CODE && resultCode == RESULT_OK) {
 
@@ -2297,7 +2266,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                 factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
                 factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             } catch (Exception ex) {
-                Log.e("error", "parsing");
+                LogUtil.e("error", "parsing");
             }
 
             Utils.showInfoDialogHtml(this, "<b>" + factory.newDocumentBuilder().parse(new InputSource(new StringReader(rd_info))).getElementsByTagName("RDService").item(0).getAttributes().getNamedItem("info").getNodeValue() + "</b><br /><br />" + "Please make sure you have selected the correct RD service app for the connected biometric device.");
@@ -2309,11 +2278,11 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
             if (DeviceInfoXml != null) {
                 if (DeviceInfoXml.equals("") || DeviceInfoXml.isEmpty()) {
-                    //Log.d(TAG, "Error occurred in DeviceInfo DATA XML..............");
+                    //LogUtil.d(TAG, "Error occurred in DeviceInfo DATA XML..............");
                     return;
                 }
                 if (DeviceInfoXml.startsWith("ERROR:-")) {
-                    //Log.d(TAG, "ERROR.............." + DeviceInfoXml);
+                    //LogUtil.d(TAG, "ERROR.............." + DeviceInfoXml);
                     return;
                 }
             }
@@ -2325,7 +2294,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
             inputDocument = builder.parse(new InputSource(new StringReader(rd_info)));
             String Stat = inputDocument.getElementsByTagName("RDService").item(0).getAttributes().getNamedItem("status").getNodeValue();
             if (DeviceInfoXml != null && !DeviceInfoXml.equals("") && !DeviceInfoXml.isEmpty()) {
-                //Log.d(TAG, "DEVICE INFO XML............." + DeviceInfoXml);
+                //LogUtil.d(TAG, "DEVICE INFO XML............." + DeviceInfoXml);
             }
             if (Stat != null) {
                 if (Stat.equals("READY")) {
@@ -2338,35 +2307,35 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                     XPathExpression expImei = xpath2.compile("/DeviceInfo/@dpId");
                     final String deviceMake = (String) expImei.evaluate(doc2, XPathConstants.STRING);
-                    Log.d(TAG, "deviceMake : " + deviceMake);
+                    LogUtil.d(TAG, "deviceMake : " + deviceMake);
 
                     XPathExpression exprdsId = xpath2.compile("/DeviceInfo/@rdsId");
                     final String rdsId = (String) exprdsId.evaluate(doc2, XPathConstants.STRING);
-                    Log.d(TAG, "rdsId : " + rdsId);
+                    LogUtil.d(TAG, "rdsId : " + rdsId);
 
                     XPathExpression exprdsVer = xpath2.compile("/DeviceInfo/@rdsVer");
                     final String rdsVer = (String) exprdsVer.evaluate(doc2, XPathConstants.STRING);
-                    Log.d(TAG, "rdsVer : " + rdsVer);
+                    LogUtil.d(TAG, "rdsVer : " + rdsVer);
 
                     XPathExpression expdc = xpath2.compile("/DeviceInfo/@dc");
                     final String dc = (String) expdc.evaluate(doc2, XPathConstants.STRING);
-                    Log.d(TAG, "dc : " + dc);
+                    LogUtil.d(TAG, "dc : " + dc);
 
                     XPathExpression expmc = xpath2.compile("/DeviceInfo/@mc");
                     final String mc = (String) expmc.evaluate(doc2, XPathConstants.STRING);
-                    Log.d(TAG, "mc : " + mc);
+                    LogUtil.d(TAG, "mc : " + mc);
 
                     XPathExpression expImi = xpath2.compile("/DeviceInfo/@mi");
                     final String deviceModel = (String) expImi.evaluate(doc2, XPathConstants.STRING);
-                    Log.d(TAG, "deviceModel : " + deviceModel);
+                    LogUtil.d(TAG, "deviceModel : " + deviceModel);
 
                     XPathExpression expven = xpath2.compile("/DeviceInfo/@dpId");
                     String deviceVendor = (String) expven.evaluate(doc2, XPathConstants.STRING);
-                    Log.d(TAG, "deviceVendor : " + deviceVendor);
+                    LogUtil.d(TAG, "deviceVendor : " + deviceVendor);
 
                     XPathExpression expsr = xpath2.compile("/DeviceInfo/@srno");
                     final String serialNumber = (String) expsr.evaluate(doc2, XPathConstants.STRING);
-                    Log.d(TAG, "serialNumber : " + serialNumber);
+                    LogUtil.d(TAG, "serialNumber : " + serialNumber);
 
                     String connecteddevicevalues = deviceMake.trim() + deviceModel.trim() + deviceVendor.trim() + serialNumber.trim();
 
@@ -2387,11 +2356,11 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                 obj.put(Constants.MI, deviceModel);
                                 obj.put(Constants.MC, mc);
 
-                                Log.d(TAG, "Device JSON Obj === " + obj.toString());
+                                LogUtil.d(TAG, "Device JSON Obj === " + obj.toString());
                                 String strWithEscape = obj.toString().replaceAll("\"", "\\\\\\\"");
                                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + deviceInfoSuccessCallback + "(\"" + strWithEscape + "\")");
                             } catch (Exception e) {
-                                //Log.e(TAG, "Error in device info", e.toString());
+                                //LogUtil.e(TAG, "Error in device info", e.toString());
                             }
 
                         }
@@ -2598,7 +2567,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IMAGE_SIZE_EXCEEDED + "\")");
                             }
                         } catch (Exception e) {
-                            //Log.e(e.toString());
+                            //LogUtil.e(e.toString());
                         }
                     } else {
                         String tempUri = pref.getString(Constants.PREF_CAMERA_IMAGE_URI, imageSelectedPath);
@@ -2613,7 +2582,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                 }
             });
         } catch (Exception e) {
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
             Toast.makeText(this, getString(R.string.please_try_again), Toast.LENGTH_LONG).show();
         }
     }
@@ -2681,7 +2650,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                             }
 
                         } catch (IOException e) {
-                            //Log.e(e.toString());
+                            //LogUtil.e(e.toString());
                         }
                     } else {
                         startImageCropping(uri, true, true, 500, 500, 0);
@@ -2694,7 +2663,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                 }
             });
         } catch (Exception e) {
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
             Toast.makeText(this, getString(R.string.please_try_again), Toast.LENGTH_LONG).show();
             //activity.showToast(activity.getResources().getString(R.string.please_try_again));
         }
@@ -2764,21 +2733,16 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                 try {
                                     FileInputStream fileInputStream = new FileInputStream(file);
                                     fileInputStream.read(b);
-                                    for (int i = 0; i < b.length; i++) {
-                                        System.out.print((char) b[i]);
-                                    }
                                 } catch (FileNotFoundException e) {
-                                    System.out.println("File Not Found.");
-                                    e.printStackTrace();
+                                    LogUtil.printStackTrace(e);
                                 } catch (IOException e1) {
-                                    System.out.println("Error Reading The File.");
-                                    e1.printStackTrace();
+                                    LogUtil.printStackTrace(e1);
                                 }
 
                                 String encoded = Base64.encodeToString(b, Base64.DEFAULT);
                                 callWebService(encoded, "JPG");
                             } catch (IOException e) {
-                                //Log.e(e.toString());
+                                //LogUtil.e(e.toString());
                             }
 
                             return;
@@ -2811,15 +2775,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                 try {
                                     FileInputStream fileInputStream = new FileInputStream(file);
                                     fileInputStream.read(b);
-                                    for (int i = 0; i < b.length; i++) {
-                                        System.out.print((char) b[i]);
-                                    }
                                 } catch (FileNotFoundException e) {
-                                    System.out.println("File Not Found.");
-                                    e.printStackTrace();
+                                    LogUtil.printStackTrace(e);
                                 } catch (IOException e1) {
-                                    System.out.println("Error Reading The File.");
-                                    e1.printStackTrace();
+                                    LogUtil.printStackTrace(e1);
                                 }
 
                                 String encoded = Base64.encodeToString(b, Base64.DEFAULT);
@@ -2827,10 +2786,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                 callWebService(encoded, "JPG");
 
                             } catch (IOException e) {
-                                //Log.e(e.toString());
+                                //LogUtil.e(e.toString());
                                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
                             } catch (OutOfMemoryError e) {
-                                //Log.e(e.toString());
+                                //LogUtil.e(e.toString());
                                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IMAGE_SIZE_EXCEEDED + "\")");
 
                             }
@@ -2841,9 +2800,9 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                             byte[] imgArray = compressDocumentImage(resultUri, 0, 60);
 
-                            //Log.e("Sizeee before sig", "" + imgArray.length);
+                            //LogUtil.e("Sizeee before sig", "" + imgArray.length);
                             imgArray = setDpi(imgArray, 600);
-                            //Log.e("Sizeee after sig", "" + imgArray.length);
+                            //LogUtil.e("Sizeee after sig", "" + imgArray.length);
                             if (isSizeGood(imgArray, 60)) {
 
                                 Bitmap blackAndWhite = createBlackAndWhite(BitmapFactory.decodeByteArray(imgArray, 0, imgArray.length));
@@ -2863,12 +2822,12 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                             try {
                                 Bitmap bitmap = BitmapFactory.decodeStream(getContentResolver().openInputStream(resultUri), null, o);
                                 if (bitmap != null) {
-                                    //Log.e("Bitmap", bitmap.getHeight() + "");
+                                    //LogUtil.e("Bitmap", bitmap.getHeight() + "");
                                 } else {
-                                    //Log.e("Bitmap", "Bitmap is nulll ");
+                                    //LogUtil.e("Bitmap", "Bitmap is nulll ");
                                 }
                             } catch (FileNotFoundException e) {
-                                e.printStackTrace();
+                                LogUtil.printStackTrace(e);
                             }
 
                             return;
@@ -2879,12 +2838,12 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                             try {
                                 imageArray = ImageUtils.getBytesFromUri(resultUri, UmangWebActivity.this);
                             } catch (IOException e) {
-                                e.printStackTrace();
+                                LogUtil.printStackTrace(e);
                             }
 
                             //ImageUtils.showImageBitmapInDialog(imageArray,activity);
 
-                            //Log.e("Sizeee", "" + imageArray.length);
+                            //LogUtil.e("Sizeee", "" + imageArray.length);
                             try {
                                 if (isSizeGood(imageArray, Integer.valueOf(MaxSize))) {
                                     String encodedStr = Base64.encodeToString(imageArray, Base64.DEFAULT);
@@ -2917,7 +2876,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                         } catch (IOException e) {
                             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
-                            //Log.e(e.toString());
+                            //LogUtil.e(e.toString());
                         }
 
                     }
@@ -3005,21 +2964,16 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                 try {
                                     FileInputStream fileInputStream = new FileInputStream(file);
                                     fileInputStream.read(b);
-                                    for (int i = 0; i < b.length; i++) {
-                                        System.out.print((char) b[i]);
-                                    }
                                 } catch (FileNotFoundException e) {
-                                    System.out.println("File Not Found.");
-                                    e.printStackTrace();
+                                    LogUtil.printStackTrace(e);
                                 } catch (IOException e1) {
-                                    System.out.println("Error Reading The File.");
-                                    e1.printStackTrace();
+                                    LogUtil.printStackTrace(e1);
                                 }
 
                                 String encoded = Base64.encodeToString(b, Base64.DEFAULT);
                                 callWebService(encoded, "JPG");
                             } catch (IOException e) {
-                                //Log.e(e.toString());
+                                //LogUtil.e(e.toString());
                             }
 
                             return;
@@ -3052,15 +3006,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                 try {
                                     FileInputStream fileInputStream = new FileInputStream(file);
                                     fileInputStream.read(b);
-                                    for (int i = 0; i < b.length; i++) {
-                                        System.out.print((char) b[i]);
-                                    }
                                 } catch (FileNotFoundException e) {
-                                    System.out.println("File Not Found.");
-                                    e.printStackTrace();
+                                    LogUtil.printStackTrace(e);
                                 } catch (IOException e1) {
-                                    System.out.println("Error Reading The File.");
-                                    e1.printStackTrace();
+                                    LogUtil.printStackTrace(e1);
                                 }
 
                                 String encoded = Base64.encodeToString(b, Base64.DEFAULT);
@@ -3068,10 +3017,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                 callWebService(encoded, "JPG");
 
                             } catch (IOException e) {
-                                //Log.e(e.toString());
+                                //LogUtil.e(e.toString());
                                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
                             } catch (OutOfMemoryError e) {
-                                //Log.e(e.toString());
+                                //LogUtil.e(e.toString());
                                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IMAGE_SIZE_EXCEEDED + "\")");
 
                             }
@@ -3082,9 +3031,9 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                             byte[] imgArray = compressDocumentImage(resultUri, 0, 60);
 
-                            //Log.e("Sizeee before sig", "" + imgArray.length);
+                            //LogUtil.e("Sizeee before sig", "" + imgArray.length);
                             imgArray = setDpi(imgArray, 600);
-                            //Log.e("Sizeee after sig", "" + imgArray.length);
+                            //LogUtil.e("Sizeee after sig", "" + imgArray.length);
                             if (isSizeGood(imgArray, 60)) {
 
                                 Bitmap blackAndWhite = createBlackAndWhite(BitmapFactory.decodeByteArray(imgArray, 0, imgArray.length));
@@ -3104,12 +3053,12 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                             try {
                                 Bitmap bitmap = BitmapFactory.decodeStream(getContentResolver().openInputStream(resultUri), null, o);
                                 if (bitmap != null) {
-                                    //Log.e("Bitmap", bitmap.getHeight() + "");
+                                    //LogUtil.e("Bitmap", bitmap.getHeight() + "");
                                 } else {
-                                    //Log.e("Bitmap", "Bitmap is nulll ");
+                                    //LogUtil.e("Bitmap", "Bitmap is nulll ");
                                 }
                             } catch (FileNotFoundException e) {
-                                e.printStackTrace();
+                                LogUtil.printStackTrace(e);
                             }
 
                             return;
@@ -3120,12 +3069,12 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                             try {
                                 imageArray = ImageUtils.getBytesFromUri(resultUri, UmangWebActivity.this);
                             } catch (IOException e) {
-                                e.printStackTrace();
+                                LogUtil.printStackTrace(e);
                             }
 
                             //ImageUtils.showImageBitmapInDialog(imageArray,activity);
 
-                            //Log.e("Sizeee", "" + imageArray.length);
+                            //LogUtil.e("Sizeee", "" + imageArray.length);
                             try {
                                 if (isSizeGood(imageArray, Integer.valueOf(MaxSize))) {
                                     String encodedStr = Base64.encodeToString(imageArray, Base64.DEFAULT);
@@ -3158,7 +3107,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                         } catch (IOException e) {
                             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
-                            //Log.e(e.toString());
+                            //LogUtil.e(e.toString());
                         }
 
                     }
@@ -3206,7 +3155,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
             out = new FileOutputStream(outputFile);
             decodedImage.compress(Bitmap.CompressFormat.JPEG, 100 /* ignored for PNG */, out);
         } catch (FileNotFoundException e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         } finally {
             if (out != null) {
                 try {
@@ -3242,7 +3191,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
             return compressedImageByte;
         } catch (FileNotFoundException e) {
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.FILE_NOT_FOUND + "\")");
-            // Log.e(e.toString());
+            // LogUtil.e(e.toString());
             return null;
         }
     }
@@ -3320,7 +3269,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
             }
             return type;
         } catch (Exception e) {
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
             return "";
         }
     }
@@ -3366,7 +3315,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                     encodedStr = encodedStr.substring(0, encodedStr.length() - 1);
                                     mAgentWeb.getWebCreator().getWebView().evaluateJavascript(CommonInterface.m4agriImageSuccessCallback + "(\'" + encodedStr.replaceAll("\\s+", "") + "\')", null);
                                 } catch (Exception e) {
-                                    //Log.e(e.toString());
+                                    //LogUtil.e(e.toString());
                                 }
                             } else
                                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + CommonInterface.m4agriImageSuccessCallback + "(\"" + encodedStr.replaceAll("\\s+", "") + "\")");
@@ -3400,7 +3349,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                                             encodedStr = encodedStr.substring(0, encodedStr.length() - 1);
                                             mAgentWeb.getWebCreator().getWebView().evaluateJavascript(CommonInterface.m4agriImageSuccessCallback + "(\'" + encodedStr.replaceAll("\\s+", "") + "\')", null);
                                         } catch (Exception e) {
-                                            //Log.e(e.toString());
+                                            //LogUtil.e(e.toString());
                                         }
                                     } else
                                         mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + CommonInterface.m4agriImageSuccessCallback + "(\"" + encodedStr.replaceAll("\\s+", "") + "\")");
@@ -3415,7 +3364,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                 }
             });
         } catch (Exception e) {
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
             Toast.makeText(UmangWebActivity.this, getString(R.string.please_try_again), Toast.LENGTH_LONG).show();
         }
     }
@@ -3442,7 +3391,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                             try {
                                 mAgentWeb.getWebCreator().getWebView().evaluateJavascript(CommonInterface.m4agriImageSuccessCallback + "(\'" + encodedStr.replaceAll("\\s+", "") + "\')", null);
                             } catch (Exception e) {
-                                //Log.e(e.toString());
+                                //LogUtil.e(e.toString());
                             }
                         } else
                             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + CommonInterface.m4agriImageSuccessCallback + "(\"" + encodedStr.replaceAll("\\s+", "") + "\")");
@@ -3453,7 +3402,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                 }
             });
         } catch (Exception e) {
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
             sendImagesFailToWeb();
             Toast.makeText(UmangWebActivity.this, getString(R.string.please_try_again), Toast.LENGTH_LONG).show();
         }
@@ -3477,7 +3426,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackSuccessFunction + "(\"data:application/pdf;base64," + encodedStr + "\")");
                 } else {
                     String url = "javascript:" + callBackFailureFunction + "(\"" + Constants.PDF_FILE_SIZE_EXCEEDED + "\")";
-                    //Log.e("PDF", url);
+                    //LogUtil.e("PDF", url);
                     mAgentWeb.getWebCreator().getWebView().loadUrl(url);
                 }
             } else {
@@ -3506,13 +3455,13 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
         } catch (FileNotFoundException e) {
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.FILE_NOT_FOUND + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
         } catch (IOException e) {
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
         } catch (Exception e) {
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.PERMISSION_NOT_GRANTED + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
         }
     }
 
@@ -3622,7 +3571,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
         try {
             InputStream inputStream = getContentResolver().openInputStream(intent.getData());
             if (mimeType.equalsIgnoreCase("pdf")) {
-                //Log.d(TAG, "File Size Check === " + fileSizeStr);
+                //LogUtil.d(TAG, "File Size Check === " + fileSizeStr);
                 if (isSizeGood(inputStream, Integer.parseInt(fileSizeStr))) {
                     byte[] targetArray = new byte[inputStream.available()];
                     inputStream.read(targetArray);
@@ -3632,14 +3581,14 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                             encodedStr = encodedStr.substring(0, encodedStr.length() - 1);
                             mAgentWeb.getWebCreator().getWebView().evaluateJavascript(callBackSuccessFunction + "(\'data:application/pdf;base64," + encodedStr.replaceAll("\\s+", "") + "\')", null);
                         } catch (Exception e) {
-                            //Log.e(e.toString());
+                            //LogUtil.e(e.toString());
                         }
                     } else
                         mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackSuccessFunction + "(\'data:application/pdf;base64," + encodedStr.replaceAll("\\s+", "") + "\')");
 
                 } else {
                     String url = "javascript:" + callBackFailureFunction + "(\"" + Constants.PDF_FILE_SIZE_EXCEEDED + "\")";
-                    //Log.e(TAG, url);
+                    //LogUtil.e(TAG, url);
                     mAgentWeb.getWebCreator().getWebView().loadUrl(url);
                 }
             } else {
@@ -3650,16 +3599,16 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
             if (mAgentWeb.getWebCreator().getWebView() != null)
                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.FILE_NOT_FOUND + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
 
         } catch (IOException e) {
             if (mAgentWeb.getWebCreator().getWebView() != null)
                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
         } catch (Exception e) {
             if (mAgentWeb.getWebCreator().getWebView() != null)
                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.PERMISSION_NOT_GRANTED + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
         }
     }
 
@@ -3669,7 +3618,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
     public void handlePhotoProofResult(Intent intent) {
         try {
             final Uri imageUri = intent.getData();
-            //Log.e("Select image URI", imageUri.getPath());
+            //LogUtil.e("Select image URI", imageUri.getPath());
             final InputStream imageStream = getContentResolver().openInputStream(imageUri);
 
             if (isSizeGood(imageStream, 30)) {
@@ -3724,7 +3673,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                 } else {
                     String url = "javascript:" + callBackFailureFunction + "(\"" + Constants.PDF_FILE_SIZE_EXCEEDED + "\")";
-                    Log.e("PDF", url);
+                    LogUtil.e("PDF", url);
                     mAgentWeb.getWebCreator().getWebView().loadUrl(url);
                 }
             } else {
@@ -3775,11 +3724,11 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
         } catch (FileNotFoundException e) {
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.FILE_NOT_FOUND + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
 
         } catch (IOException e) {
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
         } catch (NumberFormatException e) {
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
         } catch (Exception e) {
@@ -3787,7 +3736,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
             if (mAgentWeb.getWebCreator().getWebView() != null)
                 mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.PERMISSION_NOT_GRANTED + "\")");
 
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
         }
     }
 
@@ -3799,7 +3748,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
     public void handlePassportPhotoResult(Intent intent) {
         try {
             final Uri imageUri = intent.getData();
-            //Log.e("Select image URI", imageUri.getPath());
+            //LogUtil.e("Select image URI", imageUri.getPath());
             final InputStream imageStream = getContentResolver().openInputStream(imageUri);
             final InputStream imageStream2 = getContentResolver().openInputStream(imageUri);
             Bitmap orignalBitmap = decodeSampledBitmapFromInputStream(imageStream, imageStream2, 500, 500);
@@ -3820,10 +3769,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     .start(this);*/
 
         } catch (FileNotFoundException e) {
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.FILE_NOT_FOUND + "\")");
         } catch (Exception e) {
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.PERMISSION_NOT_GRANTED + "\")");
         }
     }
@@ -3836,7 +3785,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
      */
     public void handleSignatureFileResult(Intent intent) {
         final Uri imageUri = intent.getData();
-        //Log.e("Select image URI", imageUri.getPath());
+        //LogUtil.e("Select image URI", imageUri.getPath());
         final InputStream imageStream;
         try {
             imageStream = getContentResolver().openInputStream(imageUri);
@@ -3865,10 +3814,10 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     .start(this);*/
         } catch (FileNotFoundException e) {
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.FILE_NOT_FOUND + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
         } catch (Exception e) {
             mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.PERMISSION_NOT_GRANTED + "\")");
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
         }
     }
 
@@ -3883,7 +3832,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
         if (intent.getExtras().containsKey("BIO_AUTH_DATA")) {
             strWithEscape = intent.getStringExtra("BIO_AUTH_DATA");
         }
-        //Log.d(TAG, "SCAN RESULT ====  " + strWithEscape);
+        //LogUtil.d(TAG, "SCAN RESULT ====  " + strWithEscape);
         mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:scanResult(\"" + strWithEscape.replaceAll("\"", "\\\\\\\"") + "\")");
     }
 
@@ -3967,16 +3916,16 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                             }
                         }
                     } catch (IOException e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                         mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
                     } catch (Exception e) {
-                        //Log.e(e.toString());
+                        //LogUtil.e(e.toString());
                         mAgentWeb.getWebCreator().getWebView().loadUrl("javascript:" + callBackFailureFunction + "(\"" + Constants.IO_EXCEPTION + "\")");
                     }
                 }
             });
         } catch (Exception e) {
-            //Log.e(e.toString());
+            //LogUtil.e(e.toString());
 
             if (true) {
                 runOnUiThread(new Runnable() {
@@ -4008,7 +3957,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                     try {
                         bitmap = ImageUtils.rescaleImage(UmangWebActivity.this, uri, 500);
                     } catch (FileNotFoundException e) {
-                        e.printStackTrace();
+                        LogUtil.printStackTrace(e);
                     }
 
                     if (mIsCrop) {
@@ -4420,7 +4369,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
         @SuppressWarnings("unused")
         public void openFileChooser(ValueCallback<Uri> uploadMsg, String acceptType, String capture) {
-            Log.d("CUSTOMADVANCED", "openFileChooser====" + acceptType);
+            LogUtil.d("CUSTOMADVANCED", "openFileChooser====" + acceptType);
             openFileInput(uploadMsg, null, false);
         }
 
@@ -4476,7 +4425,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                 videoViewCallback = callback;
 
             } catch (Exception e) {
-                e.printStackTrace();
+                LogUtil.printStackTrace(e);
             }
 
         }
@@ -4511,7 +4460,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
                 videoView = null;
             } catch (Exception e) {
-                e.printStackTrace();
+                LogUtil.printStackTrace(e);
             }
         }
     }
@@ -4534,7 +4483,7 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
                 output64.write(buffer, 0, bytesRead);
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            LogUtil.printStackTrace(e);
         }
         output64.close();
 

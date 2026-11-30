@@ -1,5 +1,7 @@
 package com.negd.umangwebview.callbacks;
 
+import com.negd.umangwebview.utils.BridgeOriginGuard;
+
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -24,6 +26,7 @@ public class LocationInterface {
 
     @JavascriptInterface
     public String getCurrentLocation() {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return "";
         String locationStr = "";
         return locationStr;
     }
@@ -32,12 +35,15 @@ public class LocationInterface {
 
     @JavascriptInterface
     public void fetchLocation(String response) {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
+        if (!activity.areBridgeCallbacksAllowed(response)) return;
         locationResponse = response;
         checkLocationPermission();
     }
 
     @JavascriptInterface
     public void viewDirection(String address) {
+        if (!activity.isBridgeCallAllowed(BridgeOriginGuard.Level.PARTNER)) return;
 
         if (address == null || address.isEmpty()) {
 
