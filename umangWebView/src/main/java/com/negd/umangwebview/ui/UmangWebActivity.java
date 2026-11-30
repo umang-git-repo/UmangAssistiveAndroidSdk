@@ -4337,11 +4337,9 @@ public class UmangWebActivity extends AppCompatActivity implements CustomDialog.
 
     @Override
     public String getAesEncryptedMobileNumber() {
-        if(getIntent() == null || getIntent().getStringExtra(Constants.SDK_LOGGED_IN_USER_MOBILE_NUMBER) == null) {
-            return "";
-        } else {
-            return new AESUtil().aesEncryption(getIntent().getStringExtra(Constants.SDK_LOGGED_IN_USER_MOBILE_NUMBER));
-        }
+        // The SDK no longer encrypts the mobile number: the fixed AES key and IV were
+        // removed. An empty value sends the web app to its normal OTP sign-in.
+        return "";
     }
 
     @Override

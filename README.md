@@ -197,7 +197,7 @@ umangSdk.startUmangWebview(this);
 
 ### 3. User Logout & Session Cleanup
 
-To log out the current user, clear web storage, and invalidate the session token on the UMANG server:
+To log out the current user on the device. This clears web storage and the SDK's stored tokens; it makes no server call, so the server session ends when it expires:
 
 ```java
 if (umangSdk != null) {

@@ -2,10 +2,8 @@ package com.negd.umangwebview.ui.jeevan_pramaan;
 
 import com.negd.umangwebview.utils.LogUtil;
 
-import static com.negd.umangwebview.utils.Constants.DEVICE_TKN_RESPONSE;
 
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.view.WindowManager;
@@ -20,26 +18,18 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.gson.Gson;
-import com.google.gson.annotations.SerializedName;
 import com.negd.umangwebview.R;
-import com.negd.umangwebview.data.AppSharedPreferences;
 import com.negd.umangwebview.data.adapter.RecyclerViewAdapter;
-import com.negd.umangwebview.data.api.APIClient;
-import com.negd.umangwebview.data.api.APIInterface;
 import com.negd.umangwebview.data.model.biomodel.DeviceData;
 import com.negd.umangwebview.data.model.biomodel.DeviceListResponse;
-import com.negd.umangwebview.data.model.biomodel.RdDeviceRequest;
-import com.negd.umangwebview.utils.CommonUtils;
-import com.negd.umangwebview.utils.DeviceUtils;
 
-import java.io.IOException;
-import java.security.GeneralSecurityException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class JPDeviceSelectActivity extends AppCompatActivity implements RecyclerViewAdapter.RDClickListener {
 
@@ -51,7 +41,7 @@ public class JPDeviceSelectActivity extends AppCompatActivity implements Recycle
             helpDes = "", email = "", phone = "", userManual = "";
     private ImageView image_back;
     private TextView tv_header;
-    EncryptionDecryptionHelper encryptionDecryptionHelper = new EncryptionDecryptionHelper();
+    private static final String BUNDLED_DEVICE_LIST = "rd_device_list.json";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,80 +59,38 @@ public class JPDeviceSelectActivity extends AppCompatActivity implements Recycle
             LogUtil.printStackTrace(e);
         }
 
-        AppSharedPreferences appSharedPreferences = null;
-        try {
-            appSharedPreferences = AppSharedPreferences.getInstance(this);
-        } catch (Exception e) {
-            LogUtil.printStackTrace(e);
+        mRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        mRecyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+
+        // The RD device list ships inside the SDK (assets/rd_device_list.json). Showing
+        // this screen needs no network call and no gateway credentials.
+        rdResponsesList = loadBundledDeviceList();
+        if (rdResponsesList.isEmpty()) {
+            Toast.makeText(this, "Biometric device list is not available.", Toast.LENGTH_LONG).show();
         }
+        mRecyclerView.setAdapter(new RecyclerViewAdapter(JPDeviceSelectActivity.this, rdResponsesList, JPDeviceSelectActivity.this));
 
-        RdDeviceRequest request = new RdDeviceRequest();
-        request.setLang("en");
-        request.setVer("160");
-        request.setAcc("");
-        request.setClid(DeviceUtils.getCellId(this));
-        request.setPeml("");
-        request.setDid(DeviceUtils.getDeviceId(this));
-        request.setImei("");
-        request.setLac(DeviceUtils.getLAC(this));
-        request.setLat("");
-        request.setLon("");
-        request.setHmk(DeviceUtils.getDeviceMake());
-        request.setMcc(DeviceUtils.getMCC(this));
-        request.setMnc(DeviceUtils.getMNC(this));
-        request.setHmd(DeviceUtils.getDeviceModel());
-        request.setOs(DeviceUtils.getMobileOS());
-        request.setRot("no");
-        request.setMod("app");
-        request.setDeviceOsVersion(DeviceUtils.getMobileOSVersion());
-        request.setDeviceImsi("");
-        request.setUserAadhar("");
-        request.setNode("");
-        request.setAppPackage("in.gov.umang.negd.g2c");
-        request.setTkn(appSharedPreferences.getStringPreference(DEVICE_TKN_RESPONSE, ""));
-        String requestString = new Gson().toJson(request);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-
-            try {
-                APIInterface apiInterface = APIClient.getClient().create(APIInterface.class);
-                Call<String> call = apiInterface.getDeviceList(
-                        encryptionDecryptionHelper.getMD5(requestString),
-                        encryptionDecryptionHelper.encryptAes(requestString));
-                mRecyclerView.setLayoutManager(new LinearLayoutManager(this));
-                mRecyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
-
-                call.enqueue(new Callback<String>() {
-                    @Override
-                    public void onResponse(Call<String> call, Response<String> response) {
-                        try {
-                            DeviceListResponse deviceListResponse = encryptionDecryptionHelper.getDecryptedObject(response.body(), DeviceListResponse.class);
-                            if(deviceListResponse!=null) {
-                                if(deviceListResponse.getPd()!=null) {
-                                    rdResponsesList = deviceListResponse.getPd().getDeviceList();
-                                    mRecyclerView.setAdapter(new RecyclerViewAdapter(JPDeviceSelectActivity.this, rdResponsesList, JPDeviceSelectActivity.this));
-                                }
-                            }
-                        } catch (Exception e) {
-                            LogUtil.printStackTrace(e);
-                        }
-
-//                    rdResponsesList = response.body().getPd().getDeviceList();
-//                    mRecyclerView.setAdapter(new RecyclerViewAdapter(JPDeviceSelectActivity.this, rdResponsesList, JPDeviceSelectActivity.this));
-                    }
-
-                    @Override
-                    public void onFailure(Call<String> call, Throwable t) {
-                        Toast.makeText(JPDeviceSelectActivity.this, t.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                });
-            } catch (Exception e) {
-            }
-        }
         tv_header.setText(getResources().getString(R.string.select_your_biometric_device));
         image_back.setOnClickListener(view -> {
             finish();
         });
+    }
+
+    /**
+     * Reads the device list bundled with the SDK. The file has the same JSON shape
+     * the biolist API used to return: {"pd":{"deviceList":[ ... ]}}.
+     */
+    private List<DeviceData> loadBundledDeviceList() {
+        try (InputStream in = getAssets().open(BUNDLED_DEVICE_LIST);
+             Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+            DeviceListResponse response = new Gson().fromJson(reader, DeviceListResponse.class);
+            if (response != null && response.getPd() != null && response.getPd().getDeviceList() != null) {
+                return response.getPd().getDeviceList();
+            }
+        } catch (Exception e) {
+            LogUtil.printStackTrace(e);
+        }
+        return new ArrayList<>();
     }
 
     @Override

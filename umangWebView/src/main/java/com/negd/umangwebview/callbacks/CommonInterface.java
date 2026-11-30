@@ -1335,8 +1335,10 @@ public class CommonInterface implements OnDatePicker {
     }
     @JavascriptInterface
     public String getEncryptedMobileNumber() {
+        // Kept so existing pages can still call it. It always returns an empty string:
+        // the SDK holds no AES key, and the web app falls back to OTP sign-in.
         if (!act.isBridgeCallAllowed(BridgeOriginGuard.Level.FIRST_PARTY)) return "";
-        return callbackListener.getAesEncryptedMobileNumber();
+        return "";
     }
     @JavascriptInterface
     public String getMobileNumber() {

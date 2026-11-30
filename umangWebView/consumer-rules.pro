@@ -13,7 +13,6 @@
 
 # Gson / Retrofit models and API definitions (serialized by field name)
 -keep class com.negd.umangwebview.data.model.** { *; }
--keep interface com.negd.umangwebview.data.api.APIInterface { *; }
 -keepattributes Signature, *Annotation*, InnerClasses, EnclosingMethod
 
 -keep class com.google.android.gms.location.** { *; }

@@ -25,21 +25,35 @@ section 3 before publishing.
 | Repository | Prebuilt `app/libs/UmangAssistiveSdk.aar` deleted (unused, contains the old code and keys) | `app/libs/` |
 | Publishing | Sources jar no longer published; version 1.3.6 (code 44) | `umangWebView/build.gradle` |
 
-## 2. NOT fixed in this build — needs a backend change first (findings 1 and 2)
+## 2. Embedded credentials (findings 1 and 2)
 
-These values are still compiled into the SDK because removing them changes the
-contract with `apigw.umangapp.in` and the UMANG web app:
+**Finding 1: removed from the SDK.** The SDK no longer calls `apigw.umangapp.in`, so
+the gateway Bearer token, `x-api-key`, both request-signing salts and the RSA key
+pair are gone, together with `APIClient`, `APIInterface`, `WsCoreApiInterceptor`,
+`EncryptionDecryptionHelper` and `RdDeviceRequest`.
 
-| Value | Location |
+| Feature that used them | Now |
 |---|---|
-| Gateway Bearer token, `x-api-key` | `data/api/WsCoreApiInterceptor.java` lines 34, 39 |
-| Request-signing salts (2) | `ui/jeevan_pramaan/EncryptionDecryptionHelper.java` lines 210, 225 |
-| RSA key pair, including the PRIVATE key used to decrypt responses | same file, lines 31–35 |
-| AES key and all-zero IV for the mobile number | `ui/JwtUtil.java` lines 161, 169, 195 |
+| RD device picker (`JPDeviceSelectActivity`) | Reads `umangWebView/src/main/assets/rd_device_list.json`, bundled with the SDK |
+| `logoutUser()` | Clears web storage and stored tokens on the device; no server call |
 
-Hiding them better (obfuscation, native code, fetching at runtime) does not fix
-this: anything the app can read, a person with the app can read. See the ATR
-document for the target design and the rotation order.
+`rd_device_list.json` ships EMPTY. Before release, paste the current device list
+into it in the shape the biolist API returned: `{"pd":{"deviceList":[ ... ]}}`.
+Until then the picker shows "Biometric device list is not available."
+
+The removed values were public (old APKs, repository history, the assistive web
+bundle) and still work on the server until the gateway credential is revoked or
+narrowed. Removing them from the SDK does not change that.
+
+**Finding 2: removed from the SDK.** The `AESUtil` class, its fixed AES key and the
+all-zero IV are deleted. `getEncryptedMobileNumber()` is kept as a bridge method so
+existing pages do not break, but it always returns an empty string. For the Bank of
+India tenant this means the silent sign-in no longer happens and the user signs in
+with OTP on the existing register/login screen.
+
+The old key is public and the `lgboi` sign-in on the server still accepts values made
+with it until the server side is switched off or changed. Removing the key from the
+SDK does not change that.
 
 ## 3. Regression pass required before release
 
